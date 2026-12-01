@@ -132,8 +132,13 @@ def draft(inv: dict, tag: str, title: str, standard: str, iface_name: str | None
         for s in cb.get("output", []):
             outputs.setdefault(s, set()).add(role or "?")
     names = set()
+    # with clocking blocks, a protocol signal is sampled or driven by one of them; other interface
+    # variables (check enables, counters, flags) are VIP plumbing, not protocol signals
+    in_cb = {x for cb in iface.get("clocking", []) for d in ("input", "output", "inout") for x in cb.get(d, [])}
     for s in inv["signals"]:
         if s.get("interface") != iface["name"] or s["name"] in names:
+            continue
+        if in_cb and s["name"] not in in_cb:
             continue
         names.add(s["name"])
         roles = outputs.get(s["name"], set()) - {"?"}

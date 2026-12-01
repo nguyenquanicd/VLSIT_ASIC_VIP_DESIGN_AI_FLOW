@@ -12,6 +12,9 @@ The flow turns a protocol or standard specification into a qualified, documented
 6. **Evidence, not assertions.** A result is `PASS` only with a log. Missing tools, runs, or logs are `NOT_RUN`. User acceptance never changes a result.
 7. **The user decides at gates.** The flow stops at four sign-off gates and never assumes approval.
 8. **Never guess; never overwrite.** Ask for a missing input; record each ambiguity as a decision; every run uses a new numbered directory.
+9. **Every check proves it can fail.** Besides its positive and negative tests, each MUST and SHOULD check is mutated: its negative test is rerun with the check waived and must then fail. A check that survives is `UNPROVEN`. The end-of-test summary lists checks whose antecedent never occurred as `NOT_EXERCISED` (rule VQUA-06, VCHK-07).
+10. **One source, every simulator.** VIP code stays in the portable SystemVerilog subset of rule Section 21 (VPRT), checked by `sv_portability_lint.py`, so the same files run on VCS, Xcelium, Questa, Riviera-PRO, and Verilator; the release lists a tool matrix.
+11. **Easy to read.** Every VIP has the same layout (`hdl/`, `uvm/`, `selftest/`, `examples/`, `sim/`), one cfg, three integration steps, and one README (rule VFIL-01, VAPI-01; `docs/VLSIT_VIP_Structure_v2.md`).
 
 ## 2. Stages, skills, and gates
 
@@ -101,10 +104,10 @@ The flow is built so that an agent spends tokens on engineering, not on reading 
 | `vip rules <PREFIX>` prints exact rule text by group | Read the groups a task touches instead of the whole rule file |
 | `vip brief` per stage | One screen replaces several reference documents |
 | Check expressions in the specification (Section 8.1) | Assertions are generated complete and reviewed at Gate 1; no hand editing of the checker |
-| Complete generated tests | Qualification needs only one stimulus task per trace in the counterpart |
+| Complete generated tests | Qualification needs only one stimulus task per trace in the counterpart; topic tests and mutation entries are generated |
 | `vip worklist` | Lists the remaining stubs with requirement context and the code region; the agent opens nothing else |
 | `vip impl-check` | Completes one SVA stub from an expression and prints the specification row to add |
-| `vip check-vip` | Lint and UVM type-check in one command, a few lines out, full output in a log |
+| `vip check-vip` | Portability lint, Verilator lint, and UVM type-check in one command, a few lines out, full output in a log |
 | `vip next`, `vip check` | The next action and the exit check without reasoning over state |
 | `vip inventory`, `vip from-code` | An existing VIP of 100 files is indexed by a script and drafted into a specification; the agent reads the summary and the rows marked `UNVERIFIED`, not the code |
 | `vip impact`, `vip carry`, `vip qual-run --impacted` | A change re-runs only the traces it touches (one added APB check: 2 of 25 traces; one fixed check message: 2 of 23); the rest of the evidence is carried |

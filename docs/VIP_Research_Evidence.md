@@ -1,5 +1,7 @@
 # Bằng chứng nghiên cứu cho VLSIT VIP-FLOW
 
+> **Lưu ý (2026-12-01):** rule ID trong tài liệu này là ID của rule v1; bảng ánh xạ sang v2 ở mục 22 của `spec_template/VLSIT_VIP_Design_Rule.md`. Nghiên cứu VIP thương mại bổ sung: [VIP_Commercial_Research.md](VIP_Commercial_Research.md).
+
 Phiên bản 0.1 · 2026-10-10 · Tài liệu bằng tiếng Việt, thuật ngữ kỹ thuật giữ tiếng Anh. Ghi lại cơ sở của quy trình trong [VLSIT_VIP_Build_Process.md](VLSIT_VIP_Build_Process.md): nguồn nào, đã đọc đến đâu, độ tin cậy, và thành phần nào của repository dựa vào nguồn đó.
 
 ## 1. Phương pháp và phạm vi

@@ -1,5 +1,7 @@
 # VLSIT VIP-FLOW — Quy trình xây dựng Verification IP từ specification
 
+> **Lưu ý (2026-12-01):** phần quy trình và kiến trúc của tài liệu này là bản v0.2 theo rule v1. Bản hiện hành là [VLSIT_VIP_Flow_Plan_v2.md](VLSIT_VIP_Flow_Plan_v2.md) và [VLSIT_VIP_Structure_v2.md](VLSIT_VIP_Structure_v2.md); rule ID ở đây là ID v1, bảng ánh xạ ở mục 22 của rule v2.
+
 Phiên bản 0.2 (draft) · 2026-10-10 · Phạm vi: VIP SystemVerilog/UVM cho giao thức hoặc chuẩn interface dùng trong ASIC.
 Bản 0.2 thêm Phụ lục A: cách quy trình này được hiện thực thành skill, template, rule và script trong repository này. Cơ sở nghiên cứu chi tiết: [VIP_Research_Evidence.md](VIP_Research_Evidence.md).
 Thuật ngữ kỹ thuật giữ tiếng Anh. Mục có nhãn **[Bằng chứng]** lấy từ nguồn ở Mục 11. Mục có nhãn **[Đề xuất]** là tổng hợp của tác giả, chưa có nguồn trực tiếp.

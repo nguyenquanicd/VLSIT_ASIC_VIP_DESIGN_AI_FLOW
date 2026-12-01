@@ -15,6 +15,9 @@ The flow follows a process built from published protocol-VIP and checker-IP prac
 5. **The VIP is a design under test.** Every check has a legal trace that stays silent and an illegal trace that fires exactly once, against an independent counterpart. / VIP là thiết kế cần kiểm chứng: mỗi check có trace đúng và trace sai với counterpart độc lập.
 6. **Evidence, not claims.** A result is `PASS` only with a log; a missing run is `NOT_RUN`. / Kết quả chỉ là `PASS` khi có log; chưa chạy là `NOT_RUN`.
 7. **Four sign-off gates** owned by the user. / Bốn gate duyệt do người dùng quyết định.
+8. **Every check proves it can fail (rule v2).** Each MUST and SHOULD check is mutated: its negative test reruns with the check waived and must fail; the end-of-test summary flags checks that were never exercised. / Mỗi check phải chứng minh nó bắt được lỗi: chạy lại test âm với check bị tắt thì test phải FAIL; bảng tổng kết cuối test báo check chưa từng được kích hoạt (`NOT_EXERCISED`).
+9. **One source, every simulator.** Generated code stays in the portable SystemVerilog subset (rule Section 21, `sv_portability_lint.py`) for VCS, Xcelium, Questa, Riviera-PRO, and Verilator. / Code nằm trong tập con SystemVerilog chạy được trên mọi simulator phổ biến.
+10. **Easy to read.** Every VIP has the same layout (`hdl/`, `uvm/`, `selftest/`, `examples/`, `sim/`), one cfg, three integration steps, one README. See [VLSIT_VIP_Structure_v2.md](docs/VLSIT_VIP_Structure_v2.md). / Mọi VIP cùng một cấu trúc dễ đọc.
 
 ## Flow / Quy trình
 
@@ -245,34 +248,35 @@ The input is a VIP specification in [VLSIT_ASIC_VIP_Specification_Template.md](s
 
 | Path | Content |
 |---|---|
-| `spec_template/` | The input template, the VIP design rules (`V...` rule IDs), and a README |
+| `spec_template/` | The input template, the VIP design rules v2 (`V...` rule IDs, MUST / SHOULD / MAY, portable subset `VPRT`), and a README |
 | `shared/` | Single source of the files that skills bundle: scripts and reference documents |
 | `.claude/skills/`, `.agents/skills/` | The ten skills for Claude Code and Codex CLI |
 | `scripts/` | `sync_skills.py` (copies shared files into the skills and mirrors Claude to Codex; `--check` reports drift) and `selftest.py` |
 | `examples/apb/` | A filled APB specification (worked example) |
-| `docs/` | The build process (Appendix B: reverse, bugfix, feature) and the research evidence (Vietnamese) |
+| `docs/` | Flow plan v2, VIP structure v2, commercial VIP research, review of the structure guide, the build process (Appendix B: reverse, bugfix, feature), and the research evidence (Vietnamese) |
 
 Edit shared files in `shared/`, `spec_template/`, or `examples/`; edit skill-specific files in `.claude/skills/<skill>/`; then run `python3 scripts/sync_skills.py`. Do not edit the bundled copies inside a skill or the `.agents` folder by hand.
 
 ## Verification status of this repository / Trạng thái kiểm chứng
 
-Measured on 2026-10-10 with Python 3.11, Verilator 5.053, slang 12.0.0, and Accellera UVM 2020.3.1 (commit `78c0654`). `python3 scripts/selftest.py` reproduces these results.
+Measured on 2026-12-01 (rule v2, base library 2.0.0) with Python 3.12.10, Verilator 5.053, slang 12.0.0, and Accellera UVM 2020.3.1. `python3 scripts/selftest.py --uvm-home <UVM>` reproduces these results: 47 steps PASS, 0 FAIL, 0 SKIP.
 
 | Item | Result |
 |---|---|
 | Template and APB example validation, plus deliberately broken variants | PASS; every broken variant rejected |
 | Plan, configuration, generation, gates, drift detection, run-aware `vip` command | Run end to end on the APB example (APB4 profile, APB3 profile, and a variant with a `CLASS` check) |
-| Interface and checker lint (Verilator `-Wall`), simulation and formal modes | PASS, 0 warnings, with the 9 APB checks generated from the specification |
-| UVM type-check of the generated tree against UVM 2020.3.1 with slang: base library, agent, driver, monitor, coverage, sequences, quickstart, 23 qualification test classes | PASS, 0 errors; deliberate API mistakes were caught |
-| Runner and collector logic, qualification and release lint, manifest, spec diff | Run against a synthetic simulator and fixtures; they prove the script logic only |
-| Reverse run: inventory, draft specification, `verify-code`, Gate 1 refusal while `UNVERIFIED` remains, adoption | Run on the generated APB tree (9 assertions, 13 signals, 9 requirements, 9 expressions drafted) and on an external UVM VIP of 101 files and 132 classes (inventory and draft only) |
-| Bugfix run: gated bug states, carried gates, impact (selective, 3 of 24 traces), carried evidence (42 PASS), re-run of the impacted traces only | Run end to end on the APB base run with the synthetic simulator; proves the script logic only |
-| Feature run: change request, spec delta, plan, port with a hand-written line kept, impact (selective, 2 of 25 traces), carried evidence (46 PASS), re-run of the 4 new entries | Same; the ported tree passes `check-vip` (Verilator lint, slang UVM type-check); a deliberate overlapping edit produced conflict markers and HY-09 |
+| Portability lint (`sv_portability_lint.py`, rule Section 21) of the generated tree | PASS, 0 errors, 0 warnings over 69 source files; a deliberately non-portable file is rejected (VPRT-11, VPRT-20, VPRT-31) |
+| Interface and checker lint (Verilator `-Wall`), simulation and formal modes | PASS, 0 warnings, with the 9 APB checks generated from the specification, including the check-summary counters |
+| UVM type-check of the generated tree against UVM 2020.3.1 with slang: base library 2.0.0, agent, drivers, monitor, coverage, sequences, and three builds (quickstart, passive, selftest with 28 test classes: 9 pos, 9 neg, 5 cap, 5 topic) | PASS, 0 errors, 0 VIP warnings; slang caught a mixed continuous/procedural assignment during the v2 work, which was fixed |
+| Runner and collector logic (pos, neg, cap, topic, and mutation entries; 148 runs), qualification and release lint, manifest, spec diff | Run against a synthetic simulator and fixtures; they prove the script logic only. A mutation whose negative test still passes is judged `UNPROVEN` |
+| Reverse run: inventory, draft specification, `verify-code`, Gate 1 refusal while `UNVERIFIED` remains, adoption | Run on the generated APB tree (9 assertions, 12 signals, 9 requirements, 9 expressions drafted; VIP-internal counters and flags are not taken for protocol signals) and on an external UVM VIP of 101 files and 132 classes (inventory and draft only) |
+| Bugfix run: gated bug states, carried gates, impact (selective, 3 of 24 traces), carried evidence (68 PASS; the mutation of the changed check is re-run, not carried), re-run of the impacted traces only (76 PASS) | Run end to end on the APB base run with the synthetic simulator; proves the script logic only |
+| Feature run: change request, spec delta, plan, port with a hand-written line kept, impact (selective, 2 of 25 traces), carried evidence (74 PASS), re-run of the 6 new entries (pos, neg, mutation on 2 variants; 80 PASS) | Same; the ported tree passes `check-vip` (Verilator lint, slang UVM type-check); a deliberate overlapping edit produced conflict markers and HY-09 |
 | External layout: generated-layout commands refused, Gate 2 not applicable | Run (bugfix run on adopted code) |
 
 What was **not** run and is `NOT_RUN`:
 
-- **Simulation** of the UVM code (quickstart, qualification traces): no UVM simulator was available. The type-check shows the code compiles against the official UVM; it does not show run-time behavior.
+- **Simulation** of the UVM code (quickstart, self-tests, mutation runs): no event-driven UVM simulator was run. The type-check shows the code compiles against the official UVM; it does not show run-time behavior. Verilator 5 with `--timing` is installed but was not tried as a UVM simulator.
 - **Run-time behavior of the SVA checks.** Lint shows they parse; the qualification traces are what show they are right.
 - **Clause numbers** of the APB example (DEC-001); formal use of the checkers.
 
@@ -280,9 +284,11 @@ What was **not** run and is `NOT_RUN`:
 
 - The code scan is lexical: it can miss constructs produced by macros or generate blocks, and it does not resolve inheritance across files it did not scan. A spec drafted from code is a draft: every inferred cell stays `UNVERIFIED` until a person checks it against the standard.
 - `vip port` needs `spec/vip_generation.json`, which the generator writes; a VIP built before that file existed, or not built by this flow, is changed in place (layout `external`: Gates 1, 3, 4, the project's regression report, `vip impact --files`).
-- `vip impact` is conservative: a change outside a check block, a sequence, a stimulus task, or a test is treated as shared and re-runs every trace.
+- `vip impact` is conservative: a change outside a check block, a sequence, a stimulus task, or a test is treated as shared and re-runs every trace; a change of a CLASS check in the txn checker counts as shared.
+- The portability lint is lexical; it does not replace compiling on each simulator of the tool matrix.
+- A VIP generated with rule v1 (`rtl_if/`, `qual/`, `<tag>_agent_cfg`) is not converted automatically; regenerate it from its specification and port the hand-written bodies.
 - One build covers one profile; further profiles use `vip gen-profile` and their own evidence file.
-- A width change is a recompile with `+define`; one compile supports one parameter set (VIFC-01).
+- A width change is a recompile with `+define`; one compile supports one parameter set (VIFC-08).
 - Monitor, driver, and sequence bodies are written by the agent from the worklist; they are not generated.
 - Vendor command templates in the qualification guide are illustrative and unverified.
 

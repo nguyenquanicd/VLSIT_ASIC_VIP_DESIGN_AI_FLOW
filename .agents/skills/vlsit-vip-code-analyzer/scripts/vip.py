@@ -12,7 +12,7 @@ Gates and stages   gate G# APPROVED|REJECTED|PENDING --by NAME | stage S# | requ
 Specification      scaffold TAG --title T --standard S -o FILE | validate [FILE] | query <sub> ... | scan scan|report ... | rules <ID|PREFIX>...
 Plan, architecture plan | lint [plan|impl|qual|release] | config [--profile P]
 Generate, build    gen | gen-profile --profile P | worklist [--n N --kind K --show] | impl-check ... | check-vip [--mode all|lint|uvm] [--record]
-Qualify, release   qual-init | qual-run [--impacted] | qual-collect | qual-item lint|compile|coverage ... | manifest | diff OLD NEW
+Qualify, release   qual-init | qual-run [--impacted] | qual-collect | qual-item lint|compile|portability|coverage ... | manifest | diff OLD NEW
 Existing code      init ROOT TAG --mode reverse --code DIR | inventory [summary|show KIND] | from-code --title T --standard S | verify-code | adopt
 Fix a VIP          init ROOT TAG --mode bugfix --base-run RUN | bug new|list|show|set|report | carry-gates --by NAME | impact | carry
 Add a feature      init ROOT TAG --mode feature --base-run RUN | delta | port | impact [--files F..] | carry | qual-run --impacted
@@ -229,7 +229,7 @@ def main() -> int:
         profile = spec_profile(p["spec"], st, pop_opt(rest, "--profile"))
         out = p["qual"] / "qual_evidence.json"
         rc = call("create_qual_matrix.py", ["--requirements", str(p["reqs"]), "--spec", str(p["spec"]), "--profile", profile,
-                                            "--vip", f"{tag}_vip", "--out", str(out)])
+                                            "--vip", f"{tag}_vip", "--out", str(out), *(["--config", str(p["config"])] if p["config"].is_file() else [])])
         if rc:
             return rc
         bug_log = run / "00_change" / "bug_log.csv"
@@ -283,7 +283,7 @@ def main() -> int:
             raise SystemExit(f"error: {p['vip']} exists; generation never overwrites. Start a new run or use worklist/impl-check")
         author, project = need(st, "author", "file headers"), need(st, "project", "file headers")
         return call("gen_vip_skeleton.py", ["--config", str(p["config"]), "--out-dir", str(p["vip"]), "--author", author,
-                                            "--project", project, "--requirements", str(p["reqs"]), *rest])
+                                            "--project", project, "--requirements", str(p["reqs"]), "--spec", str(p["spec"]), *rest])
     if cmd == "gen-profile":
         # a further profile is a separate build: its own config, VIP tree, and evidence file
         profile = pop_opt(rest, "--profile")
@@ -314,7 +314,7 @@ def main() -> int:
         profile = spec_profile(p["spec"], st, pop_opt(rest, "--profile"))
         out = p["qual"] / ("qual_evidence.json" if not (p["qual"] / "qual_evidence.json").exists() else f"qual_evidence_{profile}.json")
         return call("create_qual_matrix.py", ["--requirements", str(p["reqs"]), "--spec", str(p["spec"]), "--profile", profile,
-                                              "--vip", f"{tag}_vip", "--out", str(out), *rest])
+                                              "--vip", f"{tag}_vip", "--out", str(out), *(["--config", str(p["config"])] if p["config"].is_file() else []), *rest])
     if cmd == "qual-run":
         if not p["evidence"]:
             raise SystemExit("error: run vip qual-init first")
@@ -342,8 +342,8 @@ def main() -> int:
         return call("collect_qual_results.py", ["results", "--evidence", str(p["evidence"][0]), "--summary", str(sums[-1]),
                                                 "--min-seeds", S.get("seeds", "1"), *rest])
     if cmd == "qual-item":
-        if not p["evidence"] or len(rest) < 1 or rest[0] not in ("lint", "compile", "coverage"):
-            raise SystemExit("usage: vip qual-item lint|compile|coverage --status PASS|FAIL|NOT_RUN [--log F] [--note T] [--database D] [--summary T]")
+        if not p["evidence"] or len(rest) < 1 or rest[0] not in ("lint", "compile", "portability", "coverage"):
+            raise SystemExit("usage: vip qual-item lint|compile|portability|coverage --status PASS|FAIL|NOT_RUN [--log F] [--note T] [--database D] [--summary T]")
         return call("collect_qual_results.py", ["item", "--evidence", str(p["evidence"][0]), "--item", rest[0], *rest[1:]])
     if cmd == "manifest":
         out = p["release"] / "vip_manifest.json"

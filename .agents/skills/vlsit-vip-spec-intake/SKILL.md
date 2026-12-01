@@ -17,7 +17,7 @@ Use precise scientific and engineering English for skill instructions, technical
 - Paraphrase; never copy standard text into the specification, the report, or the chat.
 - Never resolve an ambiguity silently: record a decision row with its impact and ask.
 - Keep template column names and order; the scripts parse them. Tables fixed by the rules (UC-01..13, CP, QP, gates, PK) are prefilled by `vip scaffold`; change them only for a stated reason.
-- The analysis is reviewed by a person other than the implementer (VQUA-07); ask who.
+- The analysis is reviewed by a person other than the implementer (VQUA-09); ask who.
 - Never modify the standard or an existing specification; write a new file.
 
 ## Inputs (ask once)

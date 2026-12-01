@@ -4,7 +4,9 @@
 
 The script is simulator-agnostic: the build and run commands are templates.
 For each variant it builds once, then runs every test for every seed, writing
-one log per run. It does not decide PASS or FAIL; collect_qual_results.py does.
+one log per run. A mutation entry (<neg test>__mut) reruns the negative test with
++VLSIT_MUTATE=<check ID>, which waives that check (VQUA-06). It does not decide
+PASS or FAIL; collect_qual_results.py does.
 
 Placeholders
     --build-cmd   {defines} {builddir} {vipdir} {variant} {log}
@@ -14,7 +16,7 @@ Placeholders
 using the parameter macros of vip_config.json.
 
 Example (illustrative; adapt to the installed simulator):
-    --build-cmd "vcs -sverilog -full64 -f filelist/apb_vip.f {defines} -o {builddir}/simv"
+    --build-cmd "vcs -sverilog -full64 -ntb_opts uvm-1.2 -f {vipdir}/sim/selftest.f {defines} -top apb_st_tb_top -o {builddir}/simv"
     --run-cmd   "{builddir}/simv +UVM_TESTNAME={test} +ntb_random_seed={seed}"
 
 Usage:
@@ -92,6 +94,8 @@ def main() -> int:
     summary_path = log_dir / "run_summary.json"
     vc.refuse_overwrite(summary_path) if not args.dry_run else None
     tests = sorted({e["test"] for e in ev["entries"]})
+    # a mutation entry reruns its negative test with +VLSIT_MUTATE=<check ID> (VQUA-06)
+    mutate = {e["test"]: (e["base_test"], e["chk_id"]) for e in ev["entries"] if e.get("kind") == "mut"}
     if args.tests:
         rx = re.compile(args.tests)
         tests = [t for t in tests if rx.search(t)]
@@ -114,10 +118,13 @@ def main() -> int:
                 log = log_dir / f"{v}__{t}__seed{s}.log"
                 if log.exists() and not args.dry_run:
                     raise SystemExit(f"error: log exists and will not be overwritten: {log}")
-                cmd = args.run_cmd.format(test=t, seed=s, builddir=builddir.as_posix(),
+                sim_test, mut_chk = mutate.get(t, (t, ""))
+                cmd = args.run_cmd.format(test=sim_test, seed=s, builddir=builddir.as_posix(),
                                           vipdir=Path(args.vip_dir).as_posix(), variant=v, log=log.as_posix())
                 if "+VLSIT_SEED=" not in cmd:
                     cmd += f" +VLSIT_SEED={s}"  # the test base prints it in the result line
+                if mut_chk:
+                    cmd += f" +VLSIT_MUTATE={mut_chk}"
                 rc, dt = sh(cmd, log, args.dry_run)
                 runs.append({"kind": "run", "variant": v, "test": t, "seed": s, "cmd": cmd, "log": log.name,
                              "rc": rc, "seconds": round(dt, 1)})

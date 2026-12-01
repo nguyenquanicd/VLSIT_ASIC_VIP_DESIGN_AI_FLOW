@@ -72,7 +72,7 @@ BRIEFS = {
  "title": "Qualification (skill vlsit-vip-qualifier)",
  "goal": "Evidence from logs that every check fires correctly and every capability works.",
  "do": ["vip qual-init   (matrix, every entry NOT_RUN)",
-        "vip worklist --kind test   then implement the counterpart stimulus tasks (qual/<tag>_counterpart.sv)",
+        "vip worklist --kind test   then implement the counterpart stimulus tasks (selftest/<tag>_counterpart.svh)",
         "vip set build_cmd=\"...\" run_cmd=\"...\" seeds=N   then: vip qual-run   and: vip qual-collect",
         "vip check-vip --record   (records lint and compile evidence)",
         "vip lint qual   (exit 0 required)"],
@@ -82,7 +82,7 @@ BRIEFS = {
 "S6": {
  "title": "Package and trial (skill vlsit-vip-release)",
  "goal": "README against the usability contract and a first-time-user trial.",
- "do": ["Complete doc/README.md (sections in references/release_checklist.md).",
+ "do": ["Complete README.md at the VIP root (sections in references/release_checklist.md, VDOC-01).",
         "Run the usability trial with a person who did not build the VIP; if none, record NOT_RUN."],
  "rules": ["VAPI", "VDOC"],
  "done": "README complete; trial recorded.",

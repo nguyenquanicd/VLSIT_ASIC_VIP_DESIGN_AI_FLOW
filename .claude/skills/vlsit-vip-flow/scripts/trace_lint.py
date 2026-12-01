@@ -63,7 +63,7 @@ def lint_plan(rows: list[dict], rep: vc.Report, stage: str) -> None:
             if r["test_neg"] != exp_neg:
                 rep.error("PL-07", f"{rid}: negative test must be {exp_neg}, found '{r['test_neg']}'")
             if r["cov_id"] in ("", "-"):
-                rep.error("PL-08", f"{rid}: check has no coverage ID (VCHK-07 needs an antecedent cover)")
+                rep.error("PL-08", f"{rid}: check has no coverage ID (VCHK-12 needs an antecedent cover)")
             if r["strength"] == "MUST" and r["inj_id"] in ("", "-"):
                 rep.error("PL-09", f"{rid}: MUST check has no error injection (VQUA-01)")
             if r["strength"] in ("MUST", "SHOULD") and not r["bound_refs"]:
@@ -82,7 +82,7 @@ def lint_plan(rows: list[dict], rep: vc.Report, stage: str) -> None:
             if r["status"] in ("draft",):
                 rep.error("PL-14", f"{r['req_id']}: status is still 'draft' at stage {stage}")
             elif r["status"] != "withdrawn" and not r["reviewer"].strip():
-                rep.error("PL-15", f"{r['req_id']}: reviewer is not recorded (VQUA-07)")
+                rep.error("PL-15", f"{r['req_id']}: reviewer is not recorded (VQUA-09)")
 
 
 def read_sources(vip_dir: Path) -> dict[Path, str]:
@@ -129,9 +129,9 @@ def lint_impl(rows: list[dict], vip_dir: Path, tag: str, rep: vc.Report, stage: 
         return
     srcs = read_sources(vip_dir)
     all_text = "\n".join(srcs.values())
-    checker_files = [p for p in srcs if p.parent.name == "rtl_if" and "checker" in p.name]
+    checker_files = [p for p in srcs if p.parent.name == "hdl" and "checker" in p.name]
     checker_text = "\n".join(srcs[p] for p in checker_files)
-    uvm_text = "\n".join(t for p, t in srcs.items() if p.parent.parts[-1] in ("uvm", "seq_lib"))
+    uvm_text = "\n".join(t for p, t in srcs.items() if p.parent.parts[-1] in ("uvm", "seq"))
     final = stage in ("qual", "release")
     cfg_path = vip_dir / "spec" / "vip_config.json"
     built = json.loads(cfg_path.read_text(encoding="utf-8")).get("profile", "") if cfg_path.is_file() else ""
@@ -147,8 +147,8 @@ def lint_impl(rows: list[dict], vip_dir: Path, tag: str, rep: vc.Report, stage: 
                 sev = rep.error if (r["strength"] == "MUST" or final) else rep.warn
                 sev("IM-02", f"{r['req_id']}: check {cid} is still a stub (VIP_TODO)")
             for t in (r["test_pos"], r["test_neg"]):
-                if not (vip_dir / "qual" / "tests" / f"{t}.sv").is_file():
-                    rep.error("IM-03", f"{r['req_id']}: test file qual/tests/{t}.sv is missing")
+                if not (vip_dir / "selftest" / "tests" / f"{t}.svh").is_file():
+                    rep.error("IM-03", f"{r['req_id']}: test file selftest/tests/{t}.svh is missing")
                 elif final and todo_marker(t).search(all_text):
                     rep.error("IM-04", f"{r['req_id']}: test {t} is still a stub (VIP_TODO)")
         cov = r["cov_id"]
@@ -167,22 +167,22 @@ def lint_impl(rows: list[dict], vip_dir: Path, tag: str, rep: vc.Report, stage: 
     if not pkg.is_file():
         rep.error("IM-07", f"package file uvm/{tag}_vip_pkg.sv is missing")
     elif "spec_rev" not in srcs.get(pkg, ""):
-        rep.error("IM-08", "package does not record spec_rev (VFIL-06)")
+        rep.error("IM-08", "package does not record spec_rev (VFIL-04, VAPI-04)")
     # hygiene
     for p, t in srcs.items():
         rel = p.relative_to(vip_dir).as_posix()
         if "\t" in t:
-            rep.error("HY-01", f"{rel}: tab character found (VFIL-04, VP-16)")
+            rep.error("HY-01", f"{rel}: tab character found (VFIL-05, VP-16)")
         if re.search(r"^(<{7} |>{7} )", t, re.M):
             rep.error("HY-09", f"{rel}: unresolved merge conflict marker (resolve the port conflicts)")
         for n, line in enumerate(t.splitlines(), 1):
             m = re.match(r"^\s*//(.*)$", line)
             if m and len(line.rstrip()) > 100:
                 rep.error("HY-02", f"{rel}:{n}: comment line exceeds 100 characters (VCMT-01)")
-        in_rtl_if = p.parent.name == "rtl_if"
-        in_uvm = p.parent.name in ("uvm", "seq_lib", "base")
-        if in_rtl_if and re.search(r"\buvm_|`uvm_", strip_uvm_guarded(t)):
-            rep.error("HY-03", f"{rel}: UVM reference outside a VLSIT_VIP_UVM guard (VIFC-08)")
+        in_hdl = p.parent.name == "hdl"
+        in_uvm = p.parent.name in ("uvm", "seq", "base")
+        if in_hdl and re.search(r"\buvm_|`uvm_", strip_uvm_guarded(t)):
+            rep.error("HY-03", f"{rel}: UVM reference outside a VLSIT_VIP_UVM guard (VIFC-06)")
         if in_uvm:
             for pat, code, msg in (
                 (r"\$display\b|\$write\b|\$finish\b", "HY-04", "$display/$write/$finish in UVM code (VP-01)"),
@@ -227,8 +227,25 @@ def lint_qual(rows: list[dict], evidences: list[dict], spec_variants: list[str],
                     elif st != "PASS":
                         rep.error("QU-02", f"{r['req_id']}: {t} on {v} is {st}")
                     elif not e.get("log"):
-                        rep.error("QU-03", f"{r['req_id']}: {t} on {v} is PASS without a log reference (VQUA-08)")
-        for key, label in (("lint", "interface/checker lint"), ("compile", "UVM compile"), ("coverage", "coverage")):
+                        rep.error("QU-03", f"{r['req_id']}: {t} on {v} is PASS without a log reference (VQUA-10)")
+        # topic tests (VQUA-07) and checker mutation (VQUA-06): every entry must be PASS or N/A with a reason
+        for e in ev.get("entries", []):
+            kind = e.get("kind")
+            if kind not in ("topic", "mut"):
+                continue
+            st = e.get("status", "NOT_RUN")
+            if st == "N/A" and e.get("note"):
+                continue
+            if st != "PASS":
+                if kind == "mut":
+                    rep.error("QU-07", f"mutation of {e.get('chk_id')} on {e.get('variant')} is {st}"
+                                       + (" (UNPROVEN: the negative test still passes with the check disabled)" if st == "FAIL" else ""))
+                else:
+                    rep.error("QU-08", f"topic test {e.get('test')} on {e.get('variant')} is {st} (VQUA-07)")
+            elif not e.get("log"):
+                rep.error("QU-03", f"{e.get('test')} on {e.get('variant')} is PASS without a log reference (VQUA-10)")
+        for key, label in (("lint", "interface/checker lint"), ("compile", "UVM compile"),
+                           ("portability", "portability lint (VPRT-02)"), ("coverage", "coverage")):
             st = ev.get(key, {}).get("status", "NOT_RUN")
             if st != "PASS":
                 rep.error("QU-04", f"profile {built}: {label} evidence is {st}")

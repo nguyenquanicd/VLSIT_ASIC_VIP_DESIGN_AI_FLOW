@@ -8,7 +8,8 @@ Sinh cây mã nguồn VIP từ kiến trúc đã duyệt và hiện thực mọi
 
 ## Functions / Chức năng
 
-- Generate the interface, UVM-free checker, package, agent, item, coverage, quickstart, qualification scaffolding, and filelists. / Sinh interface, checker không phụ thuộc UVM, package, agent, item, coverage, quickstart, khung qualification và filelist.
+- Generate the rule v2 tree: UVM-free `hdl/` (interface, checker with summary counters), `uvm/` (cfg, item, monitor, txn checker, drivers, coverage, agent, sequences), `selftest/`, `examples/` (quickstart, passive), and `sim/` file lists. / Sinh cây VIP theo rule v2: `hdl/` không phụ thuộc UVM, `uvm/`, `selftest/`, `examples/` (quickstart, passive) và file list trong `sim/`.
+- Check portability (rule Section 21) with `sv_portability_lint.py` inside `vip check-vip`. / Kiểm tính portable của SystemVerilog trong `vip check-vip`.
 - Mark every stub with VIP_TODO and make it announce itself at run time. / Đánh dấu mọi stub bằng VIP_TODO và buộc stub tự báo khi chạy.
 - Implement checks, monitor, drivers, sequences, and coverage sampling; lint after each step. / Hiện thực check, monitor, driver, sequence và lấy mẫu coverage; lint sau mỗi bước.
 - Bundle the shared VLSIT VIP base library and the expected-error catcher. / Kèm thư viện base VIP dùng chung và expected-error catcher.

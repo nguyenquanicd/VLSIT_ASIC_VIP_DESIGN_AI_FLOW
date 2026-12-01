@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -41,8 +42,12 @@ def main() -> int:
         if path:
             extra[label] = {"path": Path(path).name, "sha256": vc.sha256_file(path)}
     todo = [rel for rel in files if (root / rel).suffix in (".sv", ".svh") and "VIP_TODO" in (root / rel).read_text(encoding="utf-8", errors="replace")]
+    # base library version pinned in the shipped copy of base/ (VEXT-05)
+    defs = root / "base" / "vlsit_vip_defs.svh"
+    m = re.search(r'VLSIT_VIP_BASE_VERSION\s*=\s*"([^"]+)"', defs.read_text(encoding="utf-8")) if defs.is_file() else None
     manifest = {"schema": "vlsit_vip_manifest/1", "vip": cfg["vip_name"], "version": cfg["version"],
                 "spec_rev": cfg["spec_rev"], "profile": cfg["profile"], "created": vc.now_iso(),
+                "base_version": m.group(1) if m else "unknown",
                 "file_count": len(files), "files": files, "attachments": extra,
                 "files_with_VIP_TODO": todo}
     vc.write_json(args.out, manifest)

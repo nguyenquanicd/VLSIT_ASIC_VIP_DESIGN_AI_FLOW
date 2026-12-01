@@ -2,9 +2,10 @@
  * Project      : VLSIT ASIC VIP Design AI Flow
  * Author       : <USER_NAME> (user)
  * AI Flow      : VLSIT ASIC VIP Design AI Flow
- * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_ASIC_VIP_DESIGN_AI_FLOW
- * Date         : 2026-10-10
- * Description  : Base functional-coverage subscriber, gated by cfg.en_cov (VCOV-01).
+ * Date         : 2026-12-01
+ * spec_rev     : n/a (VLSIT VIP base library 2.0.0)
+ * Description  : Base of the functional coverage collector (VCOV-01). It samples observed
+ *                items only, never stimulus requests.
  */
 // SPDX-License-Identifier: Apache-2.0
 

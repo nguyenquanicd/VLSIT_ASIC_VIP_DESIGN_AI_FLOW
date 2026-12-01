@@ -161,11 +161,21 @@ def cmd_carry(a: argparse.Namespace) -> int:
     old = json.loads(Path(a.base_evidence).read_text(encoding="utf-8"))
     imp = json.loads(Path(a.impact).read_text(encoding="utf-8"))
     rerun = set(imp.get("tests_to_run", [])) | set(a.rerun or [])
+    touched = set(imp.get("checks", []))
     prev = {(e["test"], e["variant"]): e for e in old["entries"]}
     carried = fresh = 0
+
+    def must_rerun(e: dict) -> bool:
+        if e["test"] in rerun:
+            return True
+        if e.get("kind") == "mut":  # a changed check or negative test must prove the mutation again (VQUA-06)
+            return e.get("base_test") in rerun or e.get("chk_id") in touched
+        if e.get("kind") == "topic":  # a topic test that expects a changed check runs again (VQUA-07)
+            return bool(set(e.get("expect", [])) & touched)
+        return False
     for e in ev["entries"]:
         o = prev.get((e["test"], e["variant"]))
-        if o and o["status"] == "PASS" and e["test"] not in rerun and imp.get("scope") != "full":
+        if o and o["status"] == "PASS" and not must_rerun(e) and imp.get("scope") != "full":
             e.update({"status": "PASS", "seeds": o["seeds"], "log": f"carried:{a.base_run}/{o['log']}",
                       "note": f"carried from {a.base_run}: the change does not touch this trace"})
             carried += 1

@@ -22,7 +22,7 @@ One run builds one VIP for one specification. The flow creates a new numbered ru
   03_arch/
     vip_config.json              machine-readable architecture (Section 4)
     vip_arch.md                  architecture and API description for review
-  04_vip/<tag>_vip/              generated VIP tree (layout of VFIL-03)
+  04_vip/<tag>_vip/              generated VIP tree (layout of VFIL-01)
   05_qual/
     qual_evidence.json           evidence per trace and variant (Section 5)
     qualification_report.md
@@ -95,7 +95,7 @@ UTF-8, comma-separated, header row, one row per requirement. Written by `extract
 | `inj_id` | `INJ-nnn` list from the injection table, `;`-separated, or `-` |
 | `test_pos` / `test_neg` | `qual_<chk_id lowercase>_pos` / `_neg`; capability tests `qual_cap_nnn_cap`; or `-` |
 | `status` | requirement status |
-| `reviewer` | person who reviewed the requirement (VQUA-07) |
+| `reviewer` | person who reviewed the requirement (VQUA-09) |
 | `notes` | `NONE:`, `COV:`, or `waived:` reasons, free text |
 
 ## 4. vip_config.json
@@ -173,7 +173,7 @@ A gate is `APPROVED` only after the user replied APPROVE in chat to the presente
 | Marker | Meaning |
 |---|---|
 | `VIP_TODO(<id>)` | A stub of check, coverage item, or test `<id>` that is not implemented. `trace_lint.py` finds stubs by this marker. Remove the marker only when the item is implemented. |
-| `spec_rev` | String in the VIP package that records the locked standard revision (VFIL-06) |
+| `spec_rev` | String in the VIP package that records the locked standard revision (VFIL-04) |
 | `UNVERIFIED` | A cell of an as-built specification that was derived from code and not yet checked against the standard. `vip gate G1` refuses a specification that contains it. |
 | `CODE:<file>:<line>:<label>` | The pointer from a derived row to its source; kept after verification so `vip verify-code` can detect drift. |
 | `carried:<run>/<log>` | The `log` of an evidence entry copied from the base run by `vip carry` for a trace the change does not touch. |

@@ -66,7 +66,7 @@ def check_transition(row: dict, new: dict, base: Path, vip: Path | None) -> None
     if st == "planned" and not (new["req_ids"].strip() or new["files"].strip()):
         raise SystemExit("error: name the affected requirements (req_ids) or files before planning the fix")
     if st == "fixed" and not new["regression_test"].strip():
-        raise SystemExit("error: name the regression test (regression_test=qual_...); it is written before the fix and must fail without it")
+        raise SystemExit("error: name the regression test (regression_test=st_...); it is written before the fix and must fail without it")
     if st == "verified":
         ev = new["evidence_log"].strip()
         if not ev or not (base / ev).is_file():

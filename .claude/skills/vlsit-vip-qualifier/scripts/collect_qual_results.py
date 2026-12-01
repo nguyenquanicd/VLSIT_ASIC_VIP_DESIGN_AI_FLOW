@@ -9,6 +9,8 @@ Rules (VQUA-08): an entry becomes PASS only when every required seed has a
 log that contains a VLSIT_VIP_QUAL_RESULT line with status=PASS, the UVM
 summary shows no UVM_ERROR and no UVM_FATAL, and the run exited with code 0.
 A log without a result line is FAIL. An entry without any log stays NOT_RUN.
+A mutation entry (kind mut, VQUA-06) is PASS only when its negative test, run with the
+check disabled, reports FAIL with a missing expected error; otherwise it is FAIL (UNPROVEN).
 The evidence file is updated in place and every change is recorded in `history`.
 
 Usage:
@@ -56,6 +58,24 @@ def judge_log(path: Path, test: str, rc: int) -> tuple[str, str]:
     return "PASS", ""
 
 
+def judge_mutation(path: Path, base_test: str) -> tuple[str, str]:
+    """Checker mutation (VQUA-06): the negative test ran with its check disabled.
+
+    PASS (the mutation is killed) when the result line of the base test reports FAIL with at
+    least one missing expected error and no unexpected error. A negative test that still
+    passes means the check is UNPROVEN.
+    """
+    text = path.read_text(encoding="utf-8", errors="replace")
+    m = next((x for x in RESULT_RE.finditer(text) if x.group("test") == base_test), None)
+    if m is None:
+        return "FAIL", "no VLSIT_VIP_QUAL_RESULT line for the mutated test"
+    if m.group("status") == "PASS":
+        return "FAIL", "UNPROVEN: the negative test still passes with its check disabled"
+    if int(m.group("missing")) >= 1 and int(m.group("unexpected")) == 0:
+        return "PASS", "killed: the expected error went missing"
+    return "FAIL", f"mutated run failed for another reason (unexpected={m.group('unexpected')}, missing={m.group('missing')})"
+
+
 def cmd_results(a: argparse.Namespace) -> int:
     ev_path = Path(a.evidence)
     ev = json.loads(ev_path.read_text(encoding="utf-8"))
@@ -78,7 +98,11 @@ def cmd_results(a: argparse.Namespace) -> int:
                 verdicts.append("FAIL")
                 notes.append(f"seed {r['seed']}: log missing")
                 continue
-            v, note = judge_log(p, e["test"], r["rc"])
+            if e.get("kind") == "mut":
+                v, note = judge_mutation(p, e["base_test"])
+                note = "" if v == "PASS" else note
+            else:
+                v, note = judge_log(p, e["test"], r["rc"])
             verdicts.append(v)
             logs.append(r["log"])
             seeds.append(r["seed"])
@@ -126,7 +150,7 @@ def main() -> int:
     r.set_defaults(fn=cmd_results)
     i = sub.add_parser("item")
     i.add_argument("--evidence", required=True)
-    i.add_argument("--item", required=True, choices=["lint", "compile", "coverage"])
+    i.add_argument("--item", required=True, choices=["lint", "compile", "portability", "coverage"])
     i.add_argument("--status", required=True, choices=["PASS", "FAIL", "NOT_RUN"])
     i.add_argument("--log", default="")
     i.add_argument("--note", default="")

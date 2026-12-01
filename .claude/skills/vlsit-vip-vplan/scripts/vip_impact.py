@@ -5,15 +5,15 @@
 Compares a base VIP tree with the changed tree (or takes a list of files or IDs) and maps each
 change to checks, requirements, and qualification tests.
 
-Scopes of a changed file (generated layout, VFIL-03):
-  selective   a check block in <tag>_checker.sv, a sequence in seq_lib, a counterpart stimulus
-              task or a test in qual/: only the traces of the touched checks, capabilities, or
-              tests are re-run
-  shared      the interface, the check package, base/, the agent, drivers, monitor, item, cfg,
-              sequencer, package, the counterpart outside a stimulus task, or any other class:
+Scopes of a changed file (generated layout, rule v2 VFIL-01):
+  selective   a check block in hdl/<tag>_checker.sv, a sequence in uvm/seq/, a counterpart
+              stimulus task or a test in selftest/: only the traces of the touched checks,
+              capabilities, or tests are re-run
+  shared      the interface, the check package, base/, the agent, drivers, monitor, txn checker,
+              item, cfg, package, the counterpart outside a stimulus task, or any other class:
               every trace is re-run because all of them exercise that code
   coverage    the coverage class: coverage is re-collected; pass or fail evidence is not affected
-  none        documents, filelists, spec copies, examples: nothing to re-run
+  none        documents, file lists, spec copies, examples, the regression list: nothing to re-run
 
 Usage:
     python vip_impact.py --base DIR --new DIR [--requirements requirements.csv] [--out impact.json]
@@ -35,9 +35,10 @@ CHK_BLOCK = re.compile(r"^  `VLSIT_VIP_CHK_(?:ERR|REC|TODO)\(\s*([A-Z0-9_]+)\b")
 STIM_TASK = re.compile(r"^  task\s+([A-Za-z0-9_]+)_stim\s*\(")
 # generated registrations that grow with every check or injection: the count, the record mask, the index,
 # the name lookup, and the injection enum members
-REGISTRY_LINE = re.compile(r"LPARA_NCHK|LPARA_REC_MASK|CHK_IDX_|if \(id ==|^\s*[A-Z0-9]+_INJ_[A-Z0-9_]+,?\s*$")
+REGISTRY_LINE = re.compile(r"LPARA_NCHK|LPARA_(?:REC|XCHK|SVA)_MASK|CHK_IDX_|if \((?:id|idx) ==|^\s*[A-Z0-9]+_INJ_[A-Z0-9_]+,?\s*$"
+                           r"|^\s*[A-Z0-9]+_INJ_[A-Z0-9_]+: exp_chk_id = ")
 VERSION_TEXT = re.compile(r'VIP version \d+\.\d+\.\d+|([A-Z0-9_]+_VERSION\s*=\s*)"[^"]*"')
-TEST_INCLUDE = re.compile(r'^\s*`include\s+"tests/')
+TEST_INCLUDE = re.compile(r'^\s*`include\s+"(?:tests/)?st_\w+\.svh"')
 STRING_RE = re.compile(r'"(?:[^"\\]|\\.)*"')
 
 
@@ -117,23 +118,23 @@ def drop_registry(text: str) -> str:
 
 
 def classify(rel: str, tag: str) -> str:
-    if rel.startswith(("doc/", "filelist/", "spec/")):
+    if rel.startswith(("spec/", "sim/")) or rel in ("README.md", "CHANGELOG.md", "selftest/regression.list"):
         return "none"
-    if rel.startswith("example/"):
+    if rel.startswith("examples/"):
         return "example"
-    if rel == f"rtl_if/{tag}_checker.sv":
+    if rel == f"hdl/{tag}_checker.sv":
         return "checker"
-    if rel.startswith("uvm/seq_lib/"):
+    if rel.startswith("uvm/seq/") and rel != f"uvm/seq/{tag}_seq_list.svh":
         return "sequence"
-    if rel == f"uvm/{tag}_agent_cov.sv":
+    if rel == f"uvm/{tag}_coverage.svh":
         return "coverage"
-    if rel.startswith("qual/tests/"):
+    if rel.startswith("selftest/tests/"):
         return "test"
-    if rel == f"qual/{tag}_counterpart.sv":
+    if rel == f"selftest/{tag}_counterpart.svh":
         return "counterpart"
-    if rel == f"qual/{tag}_qual_pkg.sv":
+    if rel == f"selftest/{tag}_st_pkg.sv":
         return "qualpkg"
-    if rel in (f"rtl_if/{tag}_chk_pkg.sv", f"uvm/{tag}_item.sv"):
+    if rel in (f"hdl/{tag}_chk_pkg.sv", f"uvm/{tag}_item.svh"):
         return "registry"
     return "shared"
 
@@ -191,7 +192,7 @@ def analyze(base: dict[str, str] | None, new: dict[str, str], tag: str, reqs: li
                     res["checks"].add(r["chk_id"])
         elif vc.CHECK_ID_RE.match(i):
             res["checks"].add(i)
-        elif i.startswith("qual_"):
+        elif i.startswith("st_"):
             res["tests"].add(i)
     req_ids, tests = set(), set(res["tests"])
     for r in reqs:
@@ -243,7 +244,7 @@ def main() -> int:
     for r in res["reasons"]:
         print(f"note: {r}")
     if res["example"]:
-        print("note: example/ changed: re-run the quickstart")
+        print("note: examples/ changed: re-run the quickstart and passive examples")
     if a.out:
         vc.refuse_overwrite(a.out)
         vc.write_json(a.out, res)

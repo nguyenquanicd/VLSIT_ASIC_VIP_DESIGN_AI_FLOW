@@ -252,11 +252,11 @@ N/A: APB defines no transaction semantics beyond the signal-level and sequence-l
 | Contract ID | Topic | Specification |
 |---|---|---|
 | UC-01 | Package and import | Package apb_vip_pkg; the single import line is import apb_vip_pkg::*; |
-| UC-02 | Instantiation steps | Create apb_agent_cfg and set its vif; create apb_agent with that cfg; start any sequence on the agent sequencer |
+| UC-02 | Instantiation steps | Create apb_cfg and set its vif and role; set it in uvm_config_db with key cfg and create apb_agent; optionally start a sequence on the agent sequencer |
 | UC-03 | Default behavior | Legal random transfers with 0 to 3 idle cycles and 0 to 4 device wait cycles, no errors |
-| UC-04 | Mode knobs | The base knobs is_active, if_mode, and has_driver select host, device, or passive monitor; protocol knobs adjust traffic |
+| UC-04 | Mode knobs | The base knobs is_active and role select host, device, or passive monitor; role is independent of is_active; protocol knobs adjust traffic |
 | UC-05 | Width and option control | Widths come from PARA_ADDR_W and PARA_DATA_W through the APB_VIP_ADDR_W and APB_VIP_DATA_W macros; options follow the profile |
-| UC-06 | Checker control | cfg.disable_check with a check ID and a reason; cfg.rec_on disables all REC checks together |
+| UC-06 | Checker control | cfg.waive with a check ID and a reason; cfg.rec_en, cfg.xchk_en, and cfg.eot_chk_en disable a group; the define APB_VIP_CHK_OFF removes the checker |
 | UC-07 | Message format | Message ID is the check ID; the text starts with the requirement ID and the spec reference |
 | UC-08 | Quickstart | Test apb_quickstart_test connects a host and a device of this VIP on one interface and passes with no error |
 | UC-09 | Reset behavior | Reset may assert at any cycle; drivers abandon the item, drive reset values, and resume after release |
@@ -271,7 +271,7 @@ N/A: APB defines no transaction semantics beyond the signal-level and sequence-l
 |---|---|---|
 | CP-01 | Severity mapping | ERR checks report with uvm_error; REC checks report with uvm_warning |
 | CP-02 | Role handling | Simulation asserts every check; a formal run assumes the checks of the role that does not belong to the DUT |
-| CP-03 | Waiver mechanism | cfg.disable_check with a check ID and a mandatory reason; the reason is printed in the report phase |
+| CP-03 | Waiver mechanism | cfg.waive with a check ID and a mandatory reason; the reason is printed in the report phase |
 | CP-04 | Formal compatibility | Code that calls UVM is guarded by the VLSIT_VIP_UVM macro; the VLSIT_VIP_FORMAL macro removes reporting |
 | CP-05 | Performance knobs | max_wait_warn raises a REC-class warning when a transfer waits longer |
 | CP-06 | Unimplemented stub behavior | A stub reports a warning with its check ID at time 0 and in the report phase |
@@ -330,8 +330,8 @@ N/A: APB defines no transaction semantics beyond the signal-level and sequence-l
 
 | Pkg ID | Item | Specification |
 |---|---|---|
-| PK-01 | Directory layout | Follows VFIL-03 with no deviation |
-| PK-02 | Package and filelist | apb_vip_pkg.sv and filelist/apb_vip.f |
+| PK-01 | Directory layout | Follows VFIL-01 with no deviation |
+| PK-02 | Package and filelist | apb_vip_pkg.sv and sim/apb_vip.f |
 | PK-03 | Documentation | README, traceability report, qualification report, release notes |
 | PK-04 | Versioning | Semantic version; spec_rev tag IHI 0024C |
 | PK-05 | License and attribution | Project license of the user; the VLSIT VIP base package carries the license of this repository |

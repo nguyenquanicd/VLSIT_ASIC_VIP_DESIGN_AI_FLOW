@@ -109,6 +109,20 @@ def build(spec: vc.Spec, reqs: list[dict], profile_id: str, version: str) -> dic
         tests.append({"name": neg, "kind": "neg", "check": ck["id"], "req_id": ck["req_id"]})
     for c in caps:
         tests.append({"name": vc.cap_test(c["id"]), "kind": "cap", "check": "", "req_id": ";".join(c["requirements"])})
+    # topic tests of VQUA-09: passive, isolation, X on idle payload, reset mid-transfer, double fault
+    if checks:
+        err = [k["id"] for k in checks if k["type"] == "SVA" and not k["is_rec"]]
+        inj_chk = []
+        for i in injections:
+            if i["expected_check"] not in ("", "-") and i["expected_check"] not in inj_chk:
+                inj_chk.append(i["expected_check"])
+        topics = [("st_passive", []), ("st_two_instances", err[:1]), ("st_x_idle", []), ("st_reset_mid_transfer", [])]
+        if len(inj_chk) >= 2:
+            topics.append(("st_double_fault", inj_chk[:2]))
+        for name, exp in topics:
+            if name == "st_two_instances" and not exp:
+                continue
+            tests.append({"name": name, "kind": "topic", "check": "", "req_id": "-", "expect": exp})
 
     env = {r["item"]: r["specification"] for r in spec.rows("environment")}
     cand = spec.rows("candidates")

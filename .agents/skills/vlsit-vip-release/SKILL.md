@@ -21,7 +21,7 @@ Use precise scientific and engineering English for skill instructions, technical
 
 ## Workflow
 
-1. `vip brief S6`. Complete `doc/README.md` with the sections of `references/release_checklist.md`.
+1. `vip brief S6`. Complete `README.md` at the VIP root with the sections of `references/release_checklist.md`.
 2. Trial: run it with the named person; record every stumbling point; fix each README or API defect and repeat that point.
 3. Write `release_notes.md`: version, `spec_rev`, requirements added, changed, withdrawn, waivers with reasons and reviewers, known limitations, tool versions, trial result. Write `trace_report.md` from `requirements.csv` and the evidence (one row per requirement).
 4. Set requirement statuses to `qualified` or `waived` (the only fields later stages edit), then `vip manifest` and `vip lint release`; it must exit 0.

@@ -2,9 +2,10 @@
  * Project      : VLSIT ASIC VIP Design AI Flow
  * Author       : <USER_NAME> (user)
  * AI Flow      : VLSIT ASIC VIP Design AI Flow
- * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_ASIC_VIP_DESIGN_AI_FLOW
- * Date         : 2026-10-10
- * Description  : Base sequencer; holds the agent configuration so sequences can read the knobs.
+ * Date         : 2026-12-01
+ * spec_rev     : n/a (VLSIT VIP base library 2.0.0)
+ * Description  : Base sequencer. It carries the cfg handle so sequences can read the knobs
+ *                through p_sequencer or m_sequencer.
  */
 // SPDX-License-Identifier: Apache-2.0
 

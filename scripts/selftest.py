@@ -33,7 +33,12 @@ import argparse, sys
 ap = argparse.ArgumentParser()
 ap.add_argument("cmd"); ap.add_argument("--test", default=""); ap.add_argument("--seed", type=int, default=0)
 a, _ = ap.parse_known_args()
-if a.cmd == "run":
+if a.cmd == "run" and any(x.startswith("+VLSIT_MUTATE=") for x in sys.argv):
+    # checker mutation: the waived check no longer fires, so the expected error goes missing
+    print(f"VLSIT_VIP_QUAL_RESULT test={a.test} seed={a.seed} status=FAIL expected=0 unexpected=0 missing=1")
+    print("UVM_ERROR :    1")
+    print("UVM_FATAL :    0")
+elif a.cmd == "run":
     print(f"VLSIT_VIP_QUAL_RESULT test={a.test} seed={a.seed} status=PASS expected=1 unexpected=0 missing=0")
     print("UVM_ERROR :    0")
     print("UVM_FATAL :    0")
@@ -74,7 +79,7 @@ def change_runs(tmp: Path, base: Path) -> None:
     vip(base, "gate", "G3", "APPROVED", "--by", "selftest")
     tree = base / "04_vip" / "apb_vip"
     # a hand-written line in the base tree must survive a feature port
-    drv = tree / "uvm" / "apb_driver_host.sv"
+    drv = tree / "uvm" / "apb_driver_host.svh"
     drv.write_text(drv.read_text(encoding="utf-8").replace("endclass", "  // HAND-WRITTEN selftest marker" + NL + "endclass", 1),
                    encoding="utf-8", newline=NL)
 
@@ -87,24 +92,24 @@ def change_runs(tmp: Path, base: Path) -> None:
     rc2, out2 = vip(bf, "bug", "set", "BUG-001", "status=planned")
     step("bug log refuses a state skip and an unclassified bug", rc == 0 and rc2 == 1)
     vip(bf, "bug", "set", "BUG-001", "class=vip", "status=analyzed")
-    vip(bf, "bug", "set", "BUG-001", "files=rtl_if/apb_checker.sv", "status=planned")
+    vip(bf, "bug", "set", "BUG-001", "files=hdl/apb_checker.sv", "status=planned")
     rc, out = vip(bf, "bug", "set", "BUG-001", "status=fixed")
     step("bug log refuses fixed without a regression test", rc == 1 and "regression test" in out)
     rc, out = vip(bf, "carry-gates", "--by", "selftest")
     step("Gates 1 and 2 carried to the bugfix run (files identical)", rc == 0 and "G1, G2" in out, last_line(out))
-    chk = bf / "04_vip" / "apb_vip" / "rtl_if" / "apb_checker.sv"
+    chk = bf / "04_vip" / "apb_vip" / "hdl" / "apb_checker.sv"
     text = chk.read_text(encoding="utf-8")
     chk.write_text(text.replace("pstrb is not low during a read transfer", "pstrb is not zero during a read transfer"), encoding="utf-8", newline=NL)
-    tests = bf / "04_vip" / "apb_vip" / "qual" / "tests"
-    shutil.copyfile(tests / "qual_apb_errm_pstrb_rd_low_neg.sv", tests / "qual_bug001_msg.sv")
-    vip(bf, "bug", "set", "BUG-001", "regression_test=qual_bug001_msg", "fix_summary=message", "status=fixed")
+    tests = bf / "04_vip" / "apb_vip" / "selftest" / "tests"
+    shutil.copyfile(tests / "st_apb_errm_pstrb_rd_low_neg.svh", tests / "st_bug001_msg.svh")
+    vip(bf, "bug", "set", "BUG-001", "regression_test=st_bug001_msg", "fix_summary=message", "status=fixed")
     rc, out = vip(bf, "impact")
     step("impact of a fixed check message and its regression test: selective, 3 of 24 traces", rc == 0 and "SELECTIVE" in out and "re-run 3 of 24" in out, last_line(out)[:70])
     rc, out = vip(bf, "carry")
-    step("evidence carried: 42 PASS carried, 6 to run (4 impacted + 2 regression-test entries)", rc == 0 and "carried 42" in out and "2 regression-test" in out, last_line(out)[:70])
+    step("evidence carried: 68 PASS carried, 8 to run (4 impacted + 2 mutation of the changed check + 2 regression-test entries)", rc == 0 and "carried 68" in out and "2 regression-test" in out, last_line(out)[:70])
     rc, out = vip(bf, "qual-run", "--impacted")
     rc2, out2 = vip(bf, "qual-collect")
-    step("only the impacted traces re-run; evidence complete (48 PASS)", rc == 0 and "12 run" in out and rc2 == 0 and "'PASS': 48" in out2, last_line(out)[:60])
+    step("only the impacted traces re-run; evidence complete (76 PASS)", rc == 0 and "16 run" in out and rc2 == 0 and "'PASS': 76" in out2, last_line(out)[:60])
     log = next((bf / "05_qual" / "logs").glob("*.log"), None)
     rc, out = vip(bf, "bug", "set", "BUG-001", f"evidence_log={log.relative_to(bf).as_posix()}", "status=verified") if log else (1, "no log")
     rc2, out2 = vip(bf, "bug", "set", "BUG-001", "status=closed")
@@ -143,17 +148,17 @@ def change_runs(tmp: Path, base: Path) -> None:
     step("feature plan and configuration: 16 requirements, 10 checks", rc == 0 and "16 requirement" in out and rc2 == 0 and "10 check" in out2)
     rc, out = vip(ft, "port")
     step("port keeps hand-written code and adds the new skeleton without conflict", rc == 0 and "conflict" not in out.replace("conflict 0", ""), last_line(out)[:70])
-    kept = (ft / "04_vip" / "apb_vip" / "uvm" / "apb_driver_host.sv").read_text(encoding="utf-8")
+    kept = (ft / "04_vip" / "apb_vip" / "uvm" / "apb_driver_host.svh").read_text(encoding="utf-8")
     step("hand-written line survived the port", "HAND-WRITTEN selftest marker" in kept)
     rc, out = vip(ft, "lint", "impl")
     step("no merge conflict marker left (HY-09 clean)", "HY-09" not in out)
     rc, out = vip(ft, "impact")
     step("impact of a new check: selective, 2 of 25 traces", rc == 0 and "SELECTIVE" in out and "re-run 2 of 25" in out, last_line(out)[:70])
     rc, out = vip(ft, "carry")
-    step("evidence carried from the base for untouched traces", rc == 0 and "carried 46" in out, last_line(out)[:70])
+    step("evidence carried from the base for untouched traces", rc == 0 and "carried 74" in out, last_line(out)[:70])
     rc, out = vip(ft, "qual-run", "--impacted")
     rc2, out2 = vip(ft, "qual-collect")
-    step("only the 4 new entries run; evidence has 50 PASS", rc == 0 and "8 run" in out and "'PASS': 50" in out2, last_line(out)[:60])
+    step("only the 6 new entries run (pos, neg, mutation x 2 variants); evidence has 80 PASS", rc == 0 and "12 run" in out and "'PASS': 80" in out2, last_line(out)[:60])
 
     # ---- reverse (the generated tree is read as if it were external code) and external bugfix
     rv = tmp / "reverse_root"
@@ -165,7 +170,7 @@ def change_runs(tmp: Path, base: Path) -> None:
     rc, out = vip(rvr, "inventory")
     step("inventory scan: 9 assertions found", rc == 0 and "assertions 9" in out, "lexical scan")
     rc, out = vip(rvr, "from-code", "--title", "APB", "--standard", "AMBA APB (revision to confirm)")
-    step("draft specification: 13 signals, 9 requirements, 9 expressions", rc == 0 and "13 signal" in out and "9 requirement" in out and "9 check expression" in out, last_line(out)[:90])
+    step("draft specification: 12 signals (VIP plumbing excluded), 9 requirements, 9 expressions", rc == 0 and "12 signal" in out and "9 requirement" in out and "9 check expression" in out, last_line(out)[:90])
     rc, out = vip(rvr, "verify-code")
     step("CODE pointers resolve (no drift)", rc == 0, last_line(out)[:70])
     rc, out = vip(rvr, "gate", "G1", "APPROVED", "--by", "selftest")
@@ -227,7 +232,7 @@ def main() -> int:
     (runp / "03_arch" / "vip_arch.md").write_text("selftest placeholder\n", encoding="utf-8")
     vip(runp, "gate", "G2", "APPROVED", "--by", "selftest")
     rc, out = vip(runp, "gen")
-    step("VIP generated (65 files)", rc == 0 and "65 file" in out)
+    step("VIP generated (81 files, rule v2 layout)", rc == 0 and "81 file" in out)
     rc, out = vip(runp, "lint", "impl")
     step("trace lint (impl): 0 errors with checks generated from the specification", rc == 0, "stubs remain as warnings")
     vip(runp, "qual-init")
@@ -237,11 +242,30 @@ def main() -> int:
     vip(runp, "set", f'build_cmd={py} {sim.as_posix()} build --defines "{{defines}}" --builddir {{builddir}}',
         f"run_cmd={py} {sim.as_posix()} run --test {{test}} --seed {{seed}}", "seeds=2")
     rc, out = vip(runp, "qual-run")
-    step("qualification runner executes 92 runs (synthetic simulator)", rc == 0 and "92 run" in out)
+    step("qualification runner executes 148 runs: 74 entries incl. topic and mutation, 2 seeds (synthetic simulator)", rc == 0 and "148 run" in out)
     rc, out = vip(runp, "qual-collect")
-    step("collector sets PASS only from logs (46 entries)", rc == 0 and "'PASS': 46" in out)
+    step("collector sets PASS only from logs (74 entries; mutation entries PASS only when killed)", rc == 0 and "'PASS': 74" in out)
     rc, out = vip(runp, "lint", "qual")
     step("qual lint still fails while stubs and evidence items are missing", rc == 1)
+    # checker mutation: a negative test that still passes with its check disabled is UNPROVEN (VQUA-06)
+    sys.path.insert(0, str(ROOT / ".claude" / "skills" / "vlsit-vip-qualifier" / "scripts"))
+    import collect_qual_results as cq  # noqa: E402
+    mlog = tmp / "mut.log"
+    mlog.write_text("VLSIT_VIP_QUAL_RESULT test=st_x_neg seed=1 status=PASS expected=1 unexpected=0 missing=0" + NL, encoding="utf-8")
+    v1, n1 = cq.judge_mutation(mlog, "st_x_neg")
+    mlog.write_text("VLSIT_VIP_QUAL_RESULT test=st_x_neg seed=1 status=FAIL expected=0 unexpected=0 missing=1" + NL, encoding="utf-8")
+    v2, _ = cq.judge_mutation(mlog, "st_x_neg")
+    step("mutation judged UNPROVEN when the negative test still passes, PASS when killed", v1 == "FAIL" and "UNPROVEN" in n1 and v2 == "PASS")
+    # portability lint: the generated tree is clean and a non-portable file is caught (rule Section 21)
+    lint = SHARED / "sv_portability_lint.py"
+    rc, out = run([str(lint), str(runp / "04_vip" / "apb_vip")])
+    bad = tmp / "bad_port" / "hdl"
+    bad.mkdir(parents=True)
+    (bad / "bad.sv").write_text("module m;" + NL + "  program p; endprogram" + NL + "  initial $fsdbDumpvars;" + NL
+                                + "  property q; @(posedge c) a |-> s_eventually b; endproperty" + NL + "endmodule" + NL, encoding="utf-8")
+    rc2, out2 = run([str(lint), str(bad.parent)])
+    step("portability lint: generated tree clean; program, vendor task, unbounded SVA caught",
+         rc == 0 and rc2 == 1 and all(k in out2 for k in ("VPRT-20", "VPRT-11", "VPRT-31")), last_line(out)[:60])
     change_runs(tmp, runp)
 
     rc, out = run([str(SHARED / "check_env.py"), "--json", *(["--uvm-home", args.uvm_home] if args.uvm_home else [])], env=env)

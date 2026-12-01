@@ -2,17 +2,18 @@
  * Project      : VLSIT ASIC VIP Design AI Flow
  * Author       : <USER_NAME> (user)
  * AI Flow      : VLSIT ASIC VIP Design AI Flow
- * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_ASIC_VIP_DESIGN_AI_FLOW
- * Date         : 2026-10-10
- * Description  : Checker macros shared by every generated VIP checker. UVM-free (VIFC-08).
- *                Use `define VLSIT_VIP_UVM to report through UVM, `define VLSIT_VIP_FORMAL
- *                to remove reporting and to map the checks of the non-DUT role to assume.
+ * Date         : 2026-12-01
+ * spec_rev     : n/a (VLSIT VIP base library 2.0.0)
+ * Description  : Checker macros shared by every generated VIP checker. UVM-free (VIFC-06).
+ *                Define VLSIT_VIP_UVM to report through UVM; define VLSIT_VIP_FORMAL to remove
+ *                reporting and counters and to map the checks of the non-DUT role to assume.
+ *                Only the SVA subset of VPRT-30 is used.
  */
 // SPDX-License-Identifier: Apache-2.0
 `ifndef VLSIT_VIP_CHK_MACROS_SVH
 `define VLSIT_VIP_CHK_MACROS_SVH
 
-// Reporting actions (VCHK-04). UVM calls are guarded so formal tools never see them.
+// Reporting actions (VCHK-02). UVM calls are guarded so formal and lint tools never see them.
 `ifdef VLSIT_VIP_UVM
   `define VLSIT_VIP_REPORT_ERR(ID, MSG) \
     uvm_pkg::uvm_report_error(ID, MSG, uvm_pkg::UVM_NONE, `__FILE__, `__LINE__)
@@ -23,7 +24,7 @@
   `define VLSIT_VIP_REPORT_WARN(ID, MSG) $warning("[%s] %s", ID, MSG)
 `endif
 
-// Unimplemented check stub (VCHK-06): announces itself at time 0 and at the end of simulation.
+// Unimplemented check stub (VCHK-05): announces itself at time 0 and at the end of simulation.
 // Remove the stub and the VIP_TODO marker comment only when the check is implemented.
 `ifdef VLSIT_VIP_FORMAL
   `define VLSIT_VIP_CHK_TODO(ID, REQ)
@@ -42,8 +43,10 @@
 //   ROLE  M, S, or B: the role that must obey the requirement (selects assert or assume in formal)
 //   REQ   requirement ID string, MSG message string (spec reference and short text)
 //   PROP  property expression without clock and disable condition
-//   ANTE  antecedent expression for the paired cover (VCHK-07)
-// The enclosing checker defines w_clk, w_rst_active, i_chk_en, and LPARA_ASSUME_M/S/B.
+//   ANTE  antecedent expression for the paired cover (VCHK-12)
+// The enclosing checker defines w_clk, w_rst_active, i_chk_en, LPARA_ASSUME_M/S/B, and in
+// simulation the counters r_fire_cnt and r_ante_cnt (VCHK-07). Action blocks hold only a counter
+// increment and one report call (VPRT-32).
 `ifdef VLSIT_VIP_FORMAL
   `define VLSIT_VIP_CHK_ERR(ID, ROLE, REQ, MSG, PROP, ANTE) \
     if (LPARA_ASSUME_``ROLE) begin : g_chk_``ID \
@@ -57,12 +60,12 @@
 `else
   `define VLSIT_VIP_CHK_ERR(ID, ROLE, REQ, MSG, PROP, ANTE) \
     a_``ID : assert property (@(posedge w_clk) disable iff (w_rst_active || !i_chk_en[CHK_IDX_``ID]) PROP) \
-      else `VLSIT_VIP_REPORT_ERR(`"ID`", {REQ, " ", MSG}); \
-    c_``ID : cover property (@(posedge w_clk) disable iff (w_rst_active) ANTE);
+      else begin r_fire_cnt[CHK_IDX_``ID]++; `VLSIT_VIP_REPORT_ERR(`"ID`", {REQ, " ", MSG}); end \
+    c_``ID : cover property (@(posedge w_clk) disable iff (w_rst_active) ANTE) r_ante_cnt[CHK_IDX_``ID]++;
   `define VLSIT_VIP_CHK_REC(ID, ROLE, REQ, MSG, PROP, ANTE) \
     a_``ID : assert property (@(posedge w_clk) disable iff (w_rst_active || !i_chk_en[CHK_IDX_``ID]) PROP) \
-      else `VLSIT_VIP_REPORT_WARN(`"ID`", {REQ, " ", MSG}); \
-    c_``ID : cover property (@(posedge w_clk) disable iff (w_rst_active) ANTE);
+      else begin r_fire_cnt[CHK_IDX_``ID]++; `VLSIT_VIP_REPORT_WARN(`"ID`", {REQ, " ", MSG}); end \
+    c_``ID : cover property (@(posedge w_clk) disable iff (w_rst_active) ANTE) r_ante_cnt[CHK_IDX_``ID]++;
 `endif
 
 `endif

@@ -36,7 +36,7 @@ def implement(vip: Path, cfg: dict, cid: str, op: str, ante: str, cons: str, msg
         idents, problems = vc.expr_identifiers(text)
         if problems or idents - allowed:
             raise SystemExit(f"error: {label}: " + "; ".join(problems + [f"unknown identifier {i}" for i in sorted(idents - allowed)]))
-    path = vip / "rtl_if" / f"{cfg['tag']}_checker.sv"
+    path = vip / "hdl" / f"{cfg['tag']}_checker.sv"
     lines = path.read_text(encoding="utf-8").split("\n")
     stub = next((i for i, ln in enumerate(lines) if ln.startswith(f"  `VLSIT_VIP_CHK_TODO({cid},")), None)
     if stub is None:

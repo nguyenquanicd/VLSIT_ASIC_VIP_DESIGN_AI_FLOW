@@ -381,11 +381,14 @@ def lower_id(text: str) -> str:
 
 def tests_for(chk_id: str) -> tuple[str, str]:
     base = lower_id(chk_id)
-    return f"qual_{base}_pos", f"qual_{base}_neg"
+    return f"st_{base}_pos", f"st_{base}_neg"
+
+
+TOPIC_TESTS = ("st_passive", "st_two_instances", "st_x_idle", "st_reset_mid_transfer", "st_double_fault")
 
 
 def cap_test(cap_id: str) -> str:
-    return f"qual_{lower_id(cap_id)}_cap"
+    return f"st_{lower_id(cap_id)}_cap"
 
 
 # --------------------------------------------------------------------------

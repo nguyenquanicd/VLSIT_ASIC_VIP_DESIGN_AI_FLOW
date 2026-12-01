@@ -7,41 +7,44 @@ Gate VIP-3 criteria and the usability trial. Rule IDs refer to `VLSIT_VIP_Design
 1. Gates 1, 2, and 3 are `APPROVED` and their artifacts are unchanged since approval (`vip_state.py require --stage S7`).
 2. `trace_lint.py --stage release` is the final check; run it again at the end of this stage.
 
-## 2. Package content (VDOC-01)
+## 2. Package content (VDOC-05)
 
 | Item | Check |
 |---|---|
 | VIP sources | No `VIP_TODO` marker, no tab, no stub; `make_manifest.py` lists no file with `VIP_TODO` |
-| `doc/README.md` | Complete (Section 3) |
+| `README.md` and `CHANGELOG.md` at the VIP root | Complete (Section 3) |
 | Quickstart | Runs and passes with the project simulator; log kept |
 | `spec/requirements.csv` | Statuses are `qualified`, `waived`, or `withdrawn`; reviewer recorded |
 | Trace report | One row per requirement: check, coverage, sequence or injection, positive trace, negative trace, result |
 | Qualification report and evidence | Final, with logs and the coverage summary |
-| Manifest | `vip_manifest.json` with version, `spec_rev`, and SHA-256 of every file |
-| Release notes | Added, changed, and withdrawn requirements; waivers; known limitations; tool versions |
+| Manifest | `vip_manifest.json` with version, `spec_rev`, base library version, and SHA-256 of every file |
+| Release notes | Added, changed, and withdrawn requirements; waivers; known limitations; the tool matrix (VPRT-03): per simulator, version and the status of compile, self-test, and coverage; compliance worded as VDOC-06 (never "certified") |
 
-## 3. README sections (VAPI-05)
+## 3. README sections (VDOC-01)
 
-1. Three-step usage with code.
-2. Parameters bound at compile time and their macros.
-3. Configuration knobs with defaults and legal values.
-4. `uvm_config_db` keys and paths used, and the virtual interface requirements.
-5. TLM ports and transaction types.
-6. Factory-overridable classes.
-7. Clock and reset assumptions; behavior on reset at any time.
-8. Checks: ID, requirement, severity; how to waive one with a reason; the REC group switch.
-9. Quickstart: command and expected result.
-10. Debug: message format, verbosity, transaction recording.
-11. Known limitations and the specification revision implemented.
+The generator writes these sections in this order; the release stage completes every **TODO**.
 
-## 4. Usability trial (VAPI-01, VAPI-02)
+1. Purpose and `spec_rev`.
+2. Quickstart in three steps, with code; the quickstart and passive examples.
+3. Configuration table: knob, type, default, legal values, runtime-changeable (VCFG-06).
+4. Interface and widths: clocking blocks, clock and reset assumptions, width macros (VIFC-08).
+5. Ports and transaction types; the `uvm_config_db` key; the meaning of `item_done()` (VDRV-02); the clone-before-keep rule (VMON-02).
+6. Check list: check ID, requirement, severity, owner; waiver by ID, group switches, `<TAG>_VIP_CHK_OFF`; the end-of-test summary.
+7. Coverage summary.
+8. Extension points: subclass and factory override, hook methods, `ap` (VEXT-02).
+9. Error injection: the item field and the error sequence; `exp_chk_id`.
+10. Debug: message format, transaction recording and per-instance log.
+11. Limitations (VSCP-05).
+12. Compile and run: the `sim/` file lists, `sim/run.py`, and the tool matrix.
+
+## 4. Usability trial (VAPI-01, VAPI-02, VAPI-05)
 
 A person who has not worked on this VIP does the trial with the README only.
 
 1. Create the cfg, set the interface, create the agent, start a sequence (three steps). Count the extra steps the person needed.
 2. Run the quickstart.
-3. Switch the agent between host, device, and passive monitor.
-4. Waive one check with a reason and see it in the report.
+3. Switch the agent between host, device, and passive monitor (`role`, `is_active`).
+4. Waive one check with a reason and see it as `WAIVED` in the check summary.
 5. Change a width with a `+define` and recompile.
 6. Record every question and every place the person was stuck. Each is a README or API defect and must be fixed, then the trial is repeated on that point.
 
@@ -52,7 +55,10 @@ The trial passes when steps 1 to 5 were done without help from the authors. Reco
 | Criterion | Evidence |
 |---|---|
 | Multi-seed regression passes on every variant of every built profile | Evidence JSON and logs; seeds as set in the specification |
-| Every MUST check has passing positive and negative traces | `trace_lint.py --stage release` |
+| Every MUST check has passing positive and negative traces, and a killed mutation (no `UNPROVEN`) | `trace_lint.py --stage release` |
+| Topic tests pass (passive, two instances, X on idle, reset mid-transfer, double fault) | Evidence JSON |
+| No check is `NOT_EXERCISED` across the regression | Check summary lines of the logs |
+| Portability lint clean; at least two simulators run or the missing ones `NOT_RUN` in the tool matrix | `vip check-vip --record`, release notes |
 | Coverage closed except waived items with reason | Coverage summary and exclusion list |
 | Independent review recorded | Reviewer in `requirements.csv`; QP-02 satisfied |
 | README complete; usability trial passed | Release notes |

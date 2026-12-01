@@ -8,10 +8,10 @@ Entry and exit checks of each stage. `vip` is `python3 scripts/vip.py`. `vip nex
 | S1 | S0 done; the standard converted to text | `vip validate` exits 0; `vip scan report` exits 0; `extraction_report.md` written; **Gate 1 approved** |
 | S2 | `vip require S2` | `vip plan` ran; `vip lint plan` exits 0 |
 | S3 | `vip require S3`; plan exists | `vip config` reports 0 problems; `vip_arch.md` written; **Gate 2 approved** |
-| S4 | `vip require S4` (Gates 1 and 2 approved and unchanged) | `vip check-vip` passes (lint and UVM type-check); `vip lint impl` exits 0 (VIP-1) |
-| S5 | `vip require S5`; VIP-1 reached | `vip qual-init`, `vip qual-run`, `vip qual-collect` done; `vip lint qual` exits 0; **Gate 3 approved** |
-| S6 | `vip require S6` (Gate 3 approved) | README complete; usability trial recorded |
-| S7 | Same as S6 | `vip manifest` done; `vip lint release` exits 0; release notes written; **Gate 4 approved** |
+| S4 | `vip require S4` (Gates 1 and 2 approved and unchanged) | `vip check-vip` passes (portability lint VPRT, Verilator lint of `hdl/`, slang UVM type-check of quickstart, passive, selftest); `vip lint impl` exits 0 (VIP-1) |
+| S5 | `vip require S5`; VIP-1 reached | `vip qual-init`, `vip qual-run`, `vip qual-collect` done (pos, neg, cap, topic, and mutation entries); no `UNPROVEN` check, no `NOT_EXERCISED` check; `vip lint qual` exits 0; **Gate 3 approved** |
+| S6 | `vip require S6` (Gate 3 approved) | README complete in the VDOC-01 order; usability trial recorded |
+| S7 | Same as S6 | `vip manifest` done (base version recorded); `vip lint release` exits 0; release notes with the tool matrix (VPRT-03); **Gate 4 approved** |
 
 ## State commands
 

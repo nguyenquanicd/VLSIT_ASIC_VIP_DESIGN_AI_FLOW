@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""One-command compile feedback for a generated VIP: lint, UVM type-check, evidence.
+"""One-command compile feedback for a generated VIP: portability, lint, UVM type-check, evidence.
 
-lint   Verilator lint of the UVM-free interface and checker in simulation mode and in
-       VLSIT_VIP_FORMAL mode (slang is used when Verilator is missing).
+portability  sv_portability_lint.py over the whole tree (rule Section 21, VPRT-02).
+lint   Verilator lint of the UVM-free hdl/ (interface, checker, check package) in simulation
+       mode and in VLSIT_VIP_FORMAL mode (slang is used when Verilator is missing).
 uvm    slang type-check of the whole UVM tree against the UVM reference implementation:
-       the quickstart (example/) and the qualification environment (qual/), each as its
-       own build. This checks types, class hierarchy, and UVM API use. It is not a
-       simulation and not a simulator compile; the evidence note says so.
+       the quickstart, passive, and selftest builds of sim/, each as its own build. This
+       checks types, class hierarchy, and UVM API use. It is not a simulation and not a
+       simulator compile; the evidence note says so.
 
 The output is a few lines. Full tool output goes to a log file; the first lines of the
 VIP's own errors are echoed. UVM-source warnings are ignored; warnings in VIP files count.
@@ -84,7 +85,7 @@ def lint_checks(vip: Path, tag: str, logdir: Path, show: int) -> list[dict]:
     res = []
     ver = ce.find_verilator()
     slang = ce.find_slang()
-    flist = vip / "filelist" / f"{tag}_vip_lint.f"
+    flist = vip / "sim" / f"{tag}_vip_lint.f"
     for mode, define in (("sim", []), ("formal", ["-DVLSIT_VIP_FORMAL"])):
         log = logdir / f"lint_{mode}.log"
         if ver["found"]:
@@ -121,16 +122,17 @@ def uvm_checks(vip: Path, tag: str, uvm_home: str | None, logdir: Path, show: in
     slang, uvm = ce.find_slang(), ce.find_uvm(uvm_home)
     if not slang["found"] or not uvm["found"]:
         why = "slang missing" if not slang["found"] else "UVM not found (python3 check_env.py --install-uvm <DIR>)"
-        return [{"name": f"uvm {n}", "status": "NOT_RUN", "tool": "none", "log": "", "detail": why} for n in ("quickstart", "qual env")]
-    incs, defs, files = parse_filelist(vip / "filelist" / f"{tag}_vip.f")
+        return [{"name": f"uvm {n}", "status": "NOT_RUN", "tool": "none", "log": "", "detail": why}
+                for n in ("quickstart", "passive", "selftest")]
     src = Path(uvm["home"]) / "src"
-    core = [f for f in files if not f.startswith(("example/", "qual/"))]
-    builds = [("quickstart", [f for f in files if f.startswith("example/")], f"{tag}_example_top"),
-              ("qual env", [f for f in files if f.startswith("qual/")], f"{tag}_qual_tb_top")]
+    builds = [("quickstart", "quickstart.f", f"{tag}_quickstart_top"),
+              ("passive", "passive.f", f"{tag}_passive_top"),
+              ("selftest", "selftest.f", f"{tag}_st_tb_top")]
     res = []
-    for name, extra, top in builds:
+    for name, flist, top in builds:
+        incs, defs, files = parse_filelist(vip / "sim" / flist)
         cmd = [slang["path"], "-I", str(src), *[f"-I{i}" for i in incs], "-DUVM_NO_DPI", *[f"-D{d}" for d in defs],
-               "--timescale", "1ns/1ps", str(src / "uvm_pkg.sv"), *core, *extra, "--top", top]
+               "--timescale", "1ns/1ps", str(src / "uvm_pkg.sv"), *files, "--top", top]
         rc, out = sh(cmd, vip)
         log = logdir / f"uvm_{name.replace(' ', '_')}.log"
         log.write_text(f"# {' '.join(cmd)}\n{out}", encoding="utf-8")
@@ -143,6 +145,19 @@ def uvm_checks(vip: Path, tag: str, uvm_home: str | None, logdir: Path, show: in
     return res
 
 
+def portability_check(vip: Path, logdir: Path, show: int) -> list[dict]:
+    """Lexical portability lint of the whole VIP tree (rule Section 21, VPRT-02)."""
+    script = Path(__file__).resolve().parent / "sv_portability_lint.py"
+    log = logdir / "portability.log"
+    rc, out = sh([sys.executable, str(script), str(vip), "--full"], vip)
+    log.write_text(out, encoding="utf-8")
+    m = re.search(r"(\d+) error\(s\), (\d+) warning\(s\)", out)
+    ne, nw = (int(m.group(1)), int(m.group(2))) if m else (1, 0)
+    sample = [ln for ln in out.splitlines() if ln.startswith("ERROR")][:show]
+    return [{"name": "portability", "status": "PASS" if rc == 0 and ne == 0 else "FAIL", "tool": "sv_portability_lint",
+             "log": str(log), "detail": f"{ne} error(s), {nw} warning(s)", "sample": sample}]
+
+
 def record(evidence: Path, results: list[dict]) -> None:
     ev = json.loads(evidence.read_text(encoding="utf-8"))
     def agg(prefix: str) -> dict | None:
@@ -153,10 +168,10 @@ def record(evidence: Path, results: list[dict]) -> None:
         return {"status": st, "log": ";".join(r["log"] for r in rs if r["log"]),
                 "note": "; ".join(f"{r['name']}: {r['tool']}" for r in rs)
                         + ("; slang type-check against UVM, not a simulator compile or simulation" if prefix == "uvm" else "")}
-    for key, prefix in (("lint", "lint"), ("compile", "uvm")):
+    for key, prefix in (("lint", "lint"), ("compile", "uvm"), ("portability", "portability")):
         a = agg(prefix)
         if a:
-            ev[key].update(a)
+            ev.setdefault(key, {"status": "NOT_RUN", "log": "", "note": ""}).update(a)
             ev.setdefault("history", []).append({"time": vc.now_iso(), "event": f"item_{key}", "detail": a["status"]})
     evidence.write_text(json.dumps(ev, indent=2) + "\n", encoding="utf-8")
 
@@ -164,7 +179,7 @@ def record(evidence: Path, results: list[dict]) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--vip-dir", required=True)
-    ap.add_argument("--mode", default="all", choices=["all", "lint", "uvm"])
+    ap.add_argument("--mode", default="all", choices=["all", "lint", "uvm", "portability"])
     ap.add_argument("--uvm-home")
     ap.add_argument("--log-dir", help="default: <vip-dir>/../compile_logs")
     ap.add_argument("--record", help="qual_evidence.json whose lint and compile items are updated")
@@ -175,6 +190,8 @@ def main() -> int:
     tag = cfg["tag"]
     logdir = new_log_dir(Path(args.log_dir) if args.log_dir else vip.parent / "compile_logs")
     results: list[dict] = []
+    if args.mode in ("all", "portability"):
+        results += portability_check(vip, logdir, args.show)
     if args.mode in ("all", "lint"):
         results += lint_checks(vip, tag, logdir, args.show)
     if args.mode in ("all", "uvm"):

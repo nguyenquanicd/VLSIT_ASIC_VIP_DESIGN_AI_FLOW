@@ -3,8 +3,8 @@
 """List the stubs that remain in a generated VIP, with the context needed to finish each one.
 
 An agent that follows this list opens only the named file regions instead of reading the
-generated tree. Items are ordered: checks, monitor, drivers, sequences, coverage, qualification
-traces. Each item is one line; --show prints the code region of the first selected item.
+generated tree. Items are ordered: checks, monitor, drivers, sequences, coverage, self-tests
+(counterpart stimulus), then the rest (cfg validation, txn checks, minimum coverage). Each item is one line; --show prints the code region of the first selected item.
 
 Usage:
     python vip_worklist.py --vip-dir DIR/<tag>_vip [--kind check|mon|drv|seq|cov|test|other] [--n 5] [--show]
@@ -33,7 +33,7 @@ def classify(i: str, checks: set[str], tag: str) -> str:
         return "seq"
     if i.startswith("COV_"):
         return "cov"
-    if i.startswith("qual_"):
+    if i.startswith("st_"):
         return "test"
     return "other"
 
@@ -61,6 +61,8 @@ def context(i: str, kind: str, cfg: dict, reqs: dict) -> str:
             return f"counterpart stimulus: exactly one violation for {t['check']}" + (f" ({inj['id']}: {inj['violation']})" if inj else "")
         if t and t["kind"] == "pos":
             return f"counterpart stimulus: legal traffic at the valid boundary of {t['check']}"
+        if t and t["kind"] == "topic":
+            return f"topic test (VQUA-07)" + (f", expects {' and '.join(t.get('expect', []))}" if t.get("expect") else "")
         return f"counterpart stimulus: capability of {t['req_id']}" if t else ""
     return ""
 

@@ -6,8 +6,8 @@
 |---|---|---|---|
 | `vip` | the VIP code is wrong (false failure, missed violation, wrong coverage) | a qualification test: a positive trace that stays silent or a negative trace that must fire exactly once | the checker, monitor, driver, sequence, coverage |
 | `trace` | an ID, a check expression, or an evidence entry is wrong | a lint expectation or the trace whose expression changed | the specification row (this is a spec change: feature run) or the evidence |
-| `counterpart` | the independent qualification model is wrong | the trace that exposed it, plus a check of the counterpart against the standard | `qual/<tag>_counterpart.sv` |
-| `environment` | tool, command, or filelist problem | the failing command | the run settings or filelist |
+| `counterpart` | the independent qualification model is wrong | the trace that exposed it, plus a check of the counterpart against the standard | `selftest/<tag>_counterpart.svh` |
+| `environment` | tool, command, or file list problem | the failing command | the run settings or `sim/` file lists |
 | `dut` | the design under test violates the protocol: not a VIP bug | none | close as `wontfix` with the reason |
 | `spec` | the specification itself is wrong or incomplete | none in this run | stop; start a feature run (a specification change needs Gate 1) |
 
@@ -17,7 +17,7 @@ A reported "VIP failure" is a `dut` defect when the check's expression matches t
 
 1. Find the check: `vip query get <VREQ-ID> --deep` gives the requirement, expression, and traces.
 2. Reproduce with the smallest stimulus, one seed. Quote the first failing log line.
-3. Open only the CODE region named by the check ID or the message ID; a generated tree has one block per check in `rtl_if/<tag>_checker.sv`.
+3. Open only the CODE region named by the check ID or the message ID; a generated tree has one block per SVA check in `hdl/<tag>_checker.sv` and one function per CLASS check in `uvm/<tag>_txn_checker.svh`.
 
 ## 3. Test first
 
@@ -36,12 +36,12 @@ Write the regression test (or the counterpart stimulus) before the fix and run i
 
 | Changed | Scope | Re-run |
 |---|---|---|
-| a check block in `<tag>_checker.sv` | selective | the positive and negative trace of that check |
-| a sequence in `seq_lib/` | selective | the traces of the requirements that name the sequence |
+| a check block in `hdl/<tag>_checker.sv` | selective | the positive, negative, and mutation entries of that check, and the topic tests that expect it |
+| a sequence in `uvm/seq/` | selective | the traces of the requirements that name the sequence |
 | a stimulus task in the counterpart, or a test | selective | that test |
 | the coverage class | coverage | re-collect coverage; pass or fail evidence is not affected |
 | the interface, check package, `base/`, agent, drivers, monitor, item, config, sequencer, package, any code outside those blocks | full | every trace |
-| documents, filelists, spec copies, version strings | none | nothing |
+| documents, `sim/` file lists, spec copies, version strings, `selftest/regression.list` | none | nothing |
 
 `vip carry` builds the new evidence file (the regression test of each fixed bug that is not a trace of the matrix is added as an entry of kind `reg`, one per variant, so it runs and is judged like every other trace): entries that are PASS in the base evidence and not in the re-run set are carried (`log` is `carried:<base run>/...`), the rest are `NOT_RUN`. `vip qual-run --impacted` runs only the `NOT_RUN` tests. Gate 3 shows how many traces were re-run and how many carried. When the fix is in shared code, the scope is full and nothing is carried: that is correct, not a failure of the method.
 

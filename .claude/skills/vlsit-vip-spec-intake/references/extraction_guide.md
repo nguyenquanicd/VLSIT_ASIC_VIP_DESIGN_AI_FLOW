@@ -52,7 +52,7 @@ For every numeric quantity record the valid minimum, the valid maximum, and the 
 1. **Item fields:** one per protocol field the VIP drives or observes, plus control fields for delays and error injection. Widths use `PARA_` names.
 2. **Capabilities:** one per stimulus or behavior the protocol allows: delays, wait states, back-to-back transfers, errors, optional features. Each has a sequence name `<tag>_<function>_seq`.
 3. **Error injections:** one per MUST check at least, mechanism through an item field or a sequence (VP-03 forbids callbacks). Each injection violates exactly one requirement and names it.
-4. **Usability contract (UC-01 to UC-13):** propose an answer for each, following VAPI-01 to VAPI-07. Ask the user only where the answer is a project choice.
+4. **Usability contract (UC-01 to UC-13):** propose an answer for each, following VAPI-01 to VAPI-05, VCFG-07, VDRV-03, VIFC-10, and VDOC-01. Ask the user only where the answer is a project choice.
 5. **Checker policy, qualification plan, gates, packaging:** start from the rule defaults. Ask for simulators and seed counts.
 6. **Section 13** is generated later by `vlsit-vip-vplan`; leave the template row.
 
@@ -60,7 +60,7 @@ For every numeric quantity record the valid minimum, the valid maximum, and the 
 
 - Record every ambiguity, assumption, dependency, and open question as a row in Section 14 with its impact. An `Open` row that touches a requirement blocks Gate 1 for that requirement.
 - Never resolve an ambiguity silently. Present the options and the evidence, recommend one, and ask.
-- The specification analysis is reviewed by a person other than the implementer (VQUA-07). Put the review question to the user: who reviews, and by when? Record the answer in QP-02.
+- The specification analysis is reviewed by a person other than the implementer (VQUA-09). Put the review question to the user: who reviews, and by when? Record the answer in QP-02.
 
 ## 7. Validate and report
 

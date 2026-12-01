@@ -2,8 +2,8 @@
  * Project      : VLSIT ASIC VIP Design AI Flow
  * Author       : <USER_NAME> (user)
  * AI Flow      : VLSIT ASIC VIP Design AI Flow
- * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_ASIC_VIP_DESIGN_AI_FLOW
- * Date         : 2026-10-10
+ * Date         : 2026-12-01
+ * spec_rev     : n/a (VLSIT VIP base library 2.0.0)
  * Description  : Expected-error catcher for VIP qualification (VQUA-04, VQUA-05). UVM has no
  *                notion of an expected error. A negative trace declares the check ID, the
  *                minimum and maximum count, and the observation window. Inside the window a

@@ -40,6 +40,7 @@ SHARED = {
     "vip_impact": ("shared/scripts/vip_impact.py", "scripts"),
     "vip_change": ("shared/scripts/vip_change.py", "scripts"),
     "vip": ("shared/scripts/vip.py", "scripts"),
+    "portability": ("shared/scripts/sv_portability_lint.py", "scripts"),
     "template": ("spec_template/VLSIT_ASIC_VIP_Specification_Template.md", "references"),
     "rule": ("spec_template/VLSIT_VIP_Design_Rule.md", "references"),
     "contract": ("shared/references/artifact_contract.md", "references"),
@@ -49,7 +50,7 @@ SHARED = {
 
 # Every skill carries the run-aware command line (vip.py) and the scripts it calls directly.
 COMMON = ["vip_common", "validate", "trace_lint", "check_env", "spec_query", "rule_lookup", "stage_brief",
-          "vip_state", "spec_scaffold", "vip_impact", "vip_change", "vip", "rule", "contract"]
+          "vip_state", "spec_scaffold", "vip_impact", "vip_change", "vip", "portability", "rule", "contract"]
 MANIFEST = {
     "vlsit-vip-flow": COMMON + ["template", "overview"],
     "vlsit-vip-spec-intake": COMMON + ["template", "apb_example"],

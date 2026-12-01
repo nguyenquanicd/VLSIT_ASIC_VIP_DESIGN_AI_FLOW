@@ -169,16 +169,19 @@ def scan_units(fs: FileScan, inv: dict) -> None:
         end_kw = END_OF[kind]
         e = re.search(r"\b" + end_kw + r"\b", t[start:])
         end = start + e.start() if e else len(t)
-        header_end = t.find(";", start)
-        header = t[start:header_end if header_end >= 0 else start]
+        # an ANSI header may import packages before its parameter list (IEEE 1800 23.2.1)
+        imp = re.match(r"(?:\s*import\s+[^;]+;)+", t[start:])
+        hstart = start + (imp.end() if imp else 0)
+        header_end = t.find(";", hstart)
+        header = t[hstart:header_end if header_end >= 0 else hstart]
         params, ports = [], []
         ph = re.match(r"\s*#\s*\(", header)
         if ph:
-            close = match_close(t, start + ph.end() - 1)
-            params = parse_params(t[start + ph.end():close]) if close > 0 else []
-            rest_start = close + 1 if close > 0 else start
+            close = match_close(t, hstart + ph.end() - 1)
+            params = parse_params(t[hstart + ph.end():close]) if close > 0 else []
+            rest_start = close + 1 if close > 0 else hstart
         else:
-            rest_start = start
+            rest_start = hstart
         pm = re.match(r"\s*\(", t[rest_start:])
         if pm and header_end and header_end > rest_start:
             close = match_close(t, rest_start + pm.end() - 1)

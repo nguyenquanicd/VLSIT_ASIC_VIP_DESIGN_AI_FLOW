@@ -22,7 +22,7 @@ rtl_rules: "VLSIT_RTL_Design_Rule.md"
 >
 > **Requirement terms:** `shall` / `shall not` = MUST (mandatory), `should` = SHOULD (recommended), `may` = MAY (optional). Each requirement row states one normative behavior of the protocol, in your own words, with a spec reference. Do not copy standard text; paraphrase and cite the clause.
 >
-> **Rules:** the VIP built from this specification obeys `VLSIT_VIP_Design_Rule.md`. Cite rule IDs (`VNAM-01`, `VCHK-02`, ...) in decisions.
+> **Rules:** the VIP built from this specification obeys `VLSIT_VIP_Design_Rule.md`. Cite rule IDs (`VNAM-01`, `VCHK-10`, ...) in decisions.
 
 ## Document map
 
@@ -141,11 +141,11 @@ A variant is a parameter and option combination that the qualification regressio
 |---|---|---|---|---|
 | <domain> | <protocol clock mnemonic, lowercase> | <protocol reset mnemonic, lowercase> | Active-low | <...> |
 
-`Reset polarity` is `Active-low` or `Active-high`. Clock and reset signal names follow the protocol (VIFC-03).
+`Reset polarity` is `Active-low` or `Active-high`. Clock and reset signal names follow the protocol (VIFC-01).
 
 ### 4.2 Parameters
 
-Every width or limit that varies between integrations is an interface parameter (VIFC-01). Name them `PARA_<NAME>`. Write `N/A:` instead of the table if all widths are fixed.
+Every width or limit that varies between integrations is an interface parameter (VIFC-08). Name them `PARA_<NAME>`. Write `N/A:` instead of the table if all widths are fixed.
 
 | Parameter | Description | Default | Legal values | Unit |
 |---|---|---|---|---|
@@ -257,7 +257,7 @@ Write `auto` in `Expected check` to use the check ID derived for the violated re
 
 ### 7.1 Configuration knobs
 
-Protocol-specific knobs on top of the base knobs of VCFG-02 (`is_active`, `en_monitor`, `en_cov`, `if_mode`, `has_driver`, `ok_to_end_delay_ns`, `in_reset`).
+Protocol-specific knobs on top of the base knobs of VCFG-02 (`is_active`, `role`, `en_monitor_ap`, `en_cov`, `en_txn_chk`, `zero_delays`, `idle_value`, `drain_time_ns`, `trace_en`, `rec_en`, `xchk_en`, `eot_chk_en`, `expect_traffic`; `in_reset` and `outstanding` are maintained by the monitor).
 
 | Knob | Type | Default | Description | Related |
 |---|---|---|---|---|
@@ -265,7 +265,7 @@ Protocol-specific knobs on top of the base knobs of VCFG-02 (`is_active`, `en_mo
 
 ### 7.2 Usability contract
 
-Fill the value for every row. These rows implement VAPI-01 to VAPI-07; each row states how this VIP satisfies the topic.
+Fill the value for every row. These rows implement VAPI-01 to VAPI-05, VCFG-07, VDRV-03, VIFC-10, and VDOC-01; each row states how this VIP satisfies the topic.
 
 | Contract ID | Topic | Specification |
 |---|---|---|
@@ -273,27 +273,27 @@ Fill the value for every row. These rows implement VAPI-01 to VAPI-07; each row 
 | UC-02 | Instantiation steps | <the three steps, VAPI-01> |
 | UC-03 | Default behavior | <what the VIP does with default cfg: traffic, delay range> |
 | UC-04 | Mode knobs | <how base and protocol knobs select roles and modes> |
-| UC-05 | Width and option control | <interface parameters versus cfg, VAPI-04> |
+| UC-05 | Width and option control | <interface parameters versus cfg, VCFG-07> |
 | UC-06 | Checker control | <disable by check ID with reason; group disable for REC> |
 | UC-07 | Message format | <ID, requirement ID, spec reference, verbosity levels> |
 | UC-08 | Quickstart | <loopback test name and what it proves> |
-| UC-09 | Reset behavior | <reset at any time, VAPI-03> |
-| UC-10 | X policy | <payload X while qualifier inactive, VIFC-07> |
+| UC-09 | Reset behavior | <reset at any time, VDRV-03> |
+| UC-10 | X policy | <payload X while qualifier inactive, idle_value knob, VIFC-10> |
 | UC-11 | Error injection selection | <item field or sequence; no callbacks> |
-| UC-12 | Documentation set | <README sections, VAPI-05> |
-| UC-13 | Versioning | <semantic version and spec_rev tag, VAPI-07> |
+| UC-12 | Documentation set | <README sections, VDOC-01> |
+| UC-13 | Versioning | <semantic version and spec_rev tag, VAPI-04> |
 
 ## 8. Checker requirements
 
 | Policy ID | Topic | Specification |
 |---|---|---|
 | CP-01 | Severity mapping | <ERR checks use uvm_error; REC checks use uvm_warning> |
-| CP-02 | Role handling | <assert/assume/cover selection by role and mode, VCHK-02> |
+| CP-02 | Role handling | <assert/assume/cover selection by role and mode, VCHK-10> |
 | CP-03 | Waiver mechanism | <disable by check ID, reason recorded where> |
 | CP-04 | Formal compatibility | <guard macro name, constructs avoided, VCHK-04> |
 | CP-05 | Performance knobs | <maximum wait or latency knob and default, VCHK-10> |
 | CP-06 | Unimplemented stub behavior | <message and severity at time 0, VCHK-06> |
-| CP-07 | Vacuity control | <cover property paired with each assertion, VCHK-07> |
+| CP-07 | Vacuity control | <cover property paired with each assertion, VCHK-12> |
 
 The checker inventory (one check per requirement) is generated into Section 13; it is not listed here.
 
@@ -331,7 +331,7 @@ Derived coverage (valid and invalid bins for every boundary in Section 5.6, one 
 | QP-01 | Counterpart model | <independent behavioral model that emits valid and invalid items on demand> |
 | QP-02 | Independence | <who analyzed the standard, who implemented, who reviews, VQUA-07> |
 | QP-03 | Expected-error mechanism | <vlsit_vip_expect_catcher usage and window policy, VQUA-04> |
-| QP-04 | Variants and seeds | <VAR-IDs and seed policy, count and recording, VQUA-06> |
+| QP-04 | Variants and seeds | <VAR-IDs and seed policy, count and recording, VQUA-08> |
 | QP-05 | Simulators | <simulators and command templates used for qualification> |
 | QP-06 | Coverage closure | <closure target and exclusion categories with reasons> |
 | QP-07 | Lint and formal | <lint scope; formal use of checkers, or "not used"> |

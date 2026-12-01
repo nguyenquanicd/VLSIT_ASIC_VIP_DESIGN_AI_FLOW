@@ -16,7 +16,7 @@ Use precise scientific and engineering English for skill instructions, technical
 - Plan only a specification that passes `vip validate` and whose Gate 1 is `APPROVED` (`vip require S2`).
 - Do not change the specification here. A gap that needs a change goes to the user and reopens Gate 1.
 - IDs come from the script, never typed by hand. Requirement IDs are permanent. Outputs are never overwritten; a changed specification needs a new run.
-- The reviewer name is recorded for VQUA-07; ask for it, do not invent one.
+- The reviewer name is recorded for VQUA-09; ask for it, do not invent one.
 
 ## Workflow
 

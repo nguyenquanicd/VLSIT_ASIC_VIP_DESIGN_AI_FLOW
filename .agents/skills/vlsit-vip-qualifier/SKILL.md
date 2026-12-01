@@ -23,15 +23,15 @@ Use precise scientific and engineering English for skill instructions, technical
 ## Workflow
 
 1. `vip brief S5`; `vip qual-init` creates the matrix, every entry `NOT_RUN`.
-2. The test classes are generated and complete. Implement only the counterpart stimulus tasks: `vip worklist --kind test --n 6 --show`, then write each task in `qual/<tag>_counterpart.sv` from the specification (patterns: `references/qualification_guide.md`). Each negative trace produces exactly one violation; each positive trace reaches the valid boundary.
-3. `vip check-vip --record` records the lint and compile evidence with their logs.
+2. The test classes are generated and complete. Implement only the counterpart stimulus tasks: `vip worklist --kind test --n 6 --show`, then write each task in `selftest/<tag>_counterpart.svh` from the specification (patterns: `references/qualification_guide.md`). Each negative trace produces exactly one violation; each positive trace reaches the valid boundary; the topic tests follow the table of the guide. Mutation entries need no code.
+3. `vip check-vip --record` records the portability, lint, and compile evidence with their logs.
 4. `vip set build_cmd="..." run_cmd="..." seeds=N`, then `vip qual-run` (one log per run; it adds `+VLSIT_SEED`) and `vip qual-collect`.
 5. Coverage: merge the databases of the runs, review unhit bins, add traces or justified exclusions (category and reason), record with `vip qual-item coverage --status PASS --log <report> --database <db> --summary "<text>"`.
 6. Triage each `FAIL` by the class table of the guide; in a negative trace's log only the declared check ID may fire.
-7. `vip lint qual` must exit 0. Write `qualification_report.md`: counts of `PASS`, `FAIL`, `NOT_RUN` per variant, failures with class and fix, coverage, waivers, tool versions, what was not run.
+7. `vip lint qual` must exit 0 (it refuses an `UNPROVEN` mutation and a failed topic test). Write `qualification_report.md`: counts of `PASS`, `FAIL`, `NOT_RUN` per variant and kind, mutation results, `NOT_EXERCISED` checks, failures with class and fix, coverage, waivers, tool versions, what was not run.
 8. Gate 3 (`vip brief S5` has the prompt). Approval cannot turn `NOT_RUN` or `FAIL` into `PASS`.
 
-Rule groups when needed: `vip rules VQUA VP`.
+Rule groups when needed: `vip rules VQUA VP VPRT`.
 
 ## Token discipline
 

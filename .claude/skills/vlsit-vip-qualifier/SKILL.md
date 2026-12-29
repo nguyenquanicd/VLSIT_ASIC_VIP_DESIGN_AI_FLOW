@@ -5,6 +5,10 @@ description: Qualify a generated VIP as a design under test. The qualification t
 
 # VIP qualification (S5)
 
+## Three independent obligations
+
+Follow `references/artifact_contract.md` for `vip proof-init`, `vip proof-run` and `vip check S5`. Before qualification lint, run standard-derived vectors and self-test per variant plus a native regression and actual RTL integration for every VIP role. Pin the independent DUT, review the elaborated sources and inspect the raw logs. Report results separately. The counterpart is only for self-test. Never manufacture an RTL substitute. An unavailable DUT or simulator leaves the affected evidence NOT_RUN and blocks G3.
+
 ## Language convention
 
 Use precise scientific and engineering English for skill instructions, technical clarifications, review gates, plans, reports, code comments, and script messages. Distinguish observed results from assumptions. Bilingual English–Vietnamese content is reserved for README files and documents explicitly designated as user guidelines.
@@ -28,7 +32,7 @@ Use precise scientific and engineering English for skill instructions, technical
 4. `vip set build_cmd="..." run_cmd="..." seeds=N`, then `vip qual-run` (one log per run; it adds `+VLSIT_SEED`) and `vip qual-collect`.
 5. Coverage: merge the databases of the runs, review unhit bins, add traces or justified exclusions (category and reason), record with `vip qual-item coverage --status PASS --log <report> --database <db> --summary "<text>"`.
 6. Triage each `FAIL` by the class table of the guide; in a negative trace's log only the declared check ID may fire.
-7. `vip lint qual` must exit 0 (it refuses an `UNPROVEN` mutation and a failed topic test). Write `qualification_report.md`: counts of `PASS`, `FAIL`, `NOT_RUN` per variant and kind, mutation results, `NOT_EXERCISED` checks, failures with class and fix, coverage, waivers, tool versions, what was not run.
+7. Complete the three proof methods above. `vip lint qual` must exit 0 (it refuses an `UNPROVEN` mutation and a failed topic test). Write `qualification_report.md`: counts of `PASS`, `FAIL`, `NOT_RUN` per variant and kind, mutation results, `NOT_EXERCISED` checks, failures with class and fix, coverage, waivers, tool versions, what was not run.
 8. Gate 3 (`vip brief S5` has the prompt). Approval cannot turn `NOT_RUN` or `FAIL` into `PASS`.
 
 Rule groups when needed: `vip rules VQUA VP VPRT`.

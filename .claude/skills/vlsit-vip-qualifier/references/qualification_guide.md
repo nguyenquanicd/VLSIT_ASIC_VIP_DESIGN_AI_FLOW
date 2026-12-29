@@ -2,6 +2,10 @@
 
 Qualification treats the VIP as a design under test (VQUA-01). The goal is evidence that every protocol check fires for a violation and stays silent for legal traffic, and that the VIP can generate and observe every capability. Rule IDs refer to `VLSIT_VIP_Design_Rule.md`. The method follows Cerisier et al. (DVCon), Venkataramanan and Kumari (DVCon), and the process in `docs/VLSIT_VIP_Build_Process.md`.
 
+## Required verification methods
+
+Use [the evidence contract](artifact_contract.md) for the exact collection commands. The counterpart below qualifies individual checks in self-test. Additionally run clause-derived vectors with independent expected values and verify the frozen VIP with approved RTL after the original DUT regression passes. Require separate logs and a human review of origin, license, hierarchy, options and independence. If RTL disagrees with the expected protocol, review the cited clause and classify the defect before changing anything. Do not derive VIP behavior from DUT observations.
+
 ## 1. Evidence rules
 
 1. An entry is `PASS` only from logs: a `VLSIT_VIP_QUAL_RESULT ... status=PASS` line for the test, a UVM summary with zero `UVM_ERROR` and `UVM_FATAL`, and exit code 0, for every required seed on every variant (VQUA-08, VQUA-10).

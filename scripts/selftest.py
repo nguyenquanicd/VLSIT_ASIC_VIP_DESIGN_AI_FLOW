@@ -68,6 +68,23 @@ def last_line(out: str) -> str:
     return lines[-1] if lines else ""
 
 
+def approve_fixture_research(run_dir: Path) -> None:
+    """Exercise schema and routing only. No RTL checkout, simulation or sign-off is claimed."""
+    import json
+    folder = run_dir / "00_research"
+    vip_ref = {"tag": "apb", "standard": "APB test fixture", "search": "schema test",
+               "candidates": [dict.fromkeys("name source features api checks coverage gaps decision".split(), "fixture")]}
+    dut = {"tag": "apb", "purpose": "verification_only", "search": "schema test",
+           "duts": [dict(id="example", repository="https://example.invalid/fixture.git", revision="ab" * 20,
+                         license="fixture", rtl="example.sv", top="example", protocol="APB", configuration="fixture",
+                         provenance="schema test", baseline_suite="original", kind="independent_rtl",
+                         ai_generated=False, independent=True, roles=["ROLE-01", "ROLE-02", "ROLE-03"])]}
+    for name, data in (("vip", vip_ref), ("dut", dut)):
+        (folder / (name + ".json")).write_text(json.dumps(data), encoding="utf-8")
+    rc, out = vip(run_dir, "gate", "G0", "APPROVED", "--by", "selftest")
+    step("Gate 0 validates research fixture", rc == 0, last_line(out))
+
+
 def new_run(tmp: Path, mode: str, base: Path, *extra: str) -> Path | None:
     rc, out = run([str(VIP), "init", str(tmp), "apb", "--mode", mode, "--base-run", str(base), *extra])
     return Path(last_line(out)) if rc == 0 else None
@@ -76,7 +93,8 @@ def new_run(tmp: Path, mode: str, base: Path, *extra: str) -> Path | None:
 def change_runs(tmp: Path, base: Path) -> None:
     """Bugfix, feature, and reverse runs on top of the finished APB base run (synthetic simulator)."""
     (base / "05_qual" / "qualification_report.md").write_text("selftest placeholder" + NL, encoding="utf-8")
-    vip(base, "gate", "G3", "APPROVED", "--by", "selftest")
+    rc, out = vip(base, "gate", "G3", "APPROVED", "--by", "selftest")
+    step("synthetic simulation alone cannot approve Gate 3", rc != 0 and "proof.json" in out, last_line(out))
     tree = base / "04_vip" / "apb_vip"
     # a hand-written line in the base tree must survive a feature port
     drv = tree / "uvm" / "apb_driver_host.svh"
@@ -95,6 +113,7 @@ def change_runs(tmp: Path, base: Path) -> None:
     vip(bf, "bug", "set", "BUG-001", "files=hdl/apb_checker.sv", "status=planned")
     rc, out = vip(bf, "bug", "set", "BUG-001", "status=fixed")
     step("bug log refuses fixed without a regression test", rc == 1 and "regression test" in out)
+    approve_fixture_research(bf)
     rc, out = vip(bf, "carry-gates", "--by", "selftest")
     step("Gates 1 and 2 carried to the bugfix run (files identical)", rc == 0 and "G1, G2" in out, last_line(out))
     chk = bf / "04_vip" / "apb_vip" / "hdl" / "apb_checker.sv"
@@ -120,6 +139,7 @@ def change_runs(tmp: Path, base: Path) -> None:
     step("feature run starts from the base run (minor version bumped)", ft is not None)
     if ft is None:
         return
+    approve_fixture_research(ft)
     rc, out = vip(ft, "next")
     step("feature run asks for the change request first", rc == 0 and "change request" in out)
     (ft / "00_change" / "change_request.md").write_text(
@@ -181,6 +201,7 @@ def change_runs(tmp: Path, base: Path) -> None:
     eb = new_run(tmp, "bugfix", rvr)
     step("bugfix run on external code starts", eb is not None)
     if eb is not None:
+        approve_fixture_research(eb)
         rc, out = vip(eb, "lint", "impl")
         step("generated-layout commands are refused for external code", rc != 0 and "external" in out)
         rc, out = vip(eb, "status")
@@ -222,6 +243,9 @@ def main() -> int:
     vip(runp, "set", "author=Selftest", "project=Selftest", "reviewer=Selftest", "profile=PROF-01")
     rc, out = vip(runp, "stage", "S2")
     step("a stage is blocked before its gate", rc == 1)
+    rc, out = vip(runp, "gate", "G1", "APPROVED", "--by", "selftest")
+    step("missing research blocks Gate 1", rc != 0 and "G0" in out)
+    approve_fixture_research(runp)
     vip(runp, "gate", "G1", "APPROVED", "--by", "selftest")
     rc, out = vip(runp, "plan")
     step("plan derives 15 requirements and 9 checks", rc == 0 and "15 requirement" in out and "9 check" in out, out.strip().splitlines()[0][:60])

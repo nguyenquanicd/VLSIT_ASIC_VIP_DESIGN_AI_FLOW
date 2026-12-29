@@ -8,6 +8,7 @@ right script. Commands stay short, so agents spend tokens on engineering, not on
     python3 vip.py [--run RUN] <command> [args]
 
 Run and settings   init ROOT TAG [SPEC] | status | next | brief [S#] | set k=v ... | get | doctor
+Research and proof research-init | check R0 | check R1 | proof-init | proof-run INDEX -- COMMAND | check S5
 Gates and stages   gate G# APPROVED|REJECTED|PENDING --by NAME | stage S# | require S# | check [S#]
 Specification      scaffold TAG --title T --standard S -o FILE | validate [FILE] | query <sub> ... | scan scan|report ... | rules <ID|PREFIX>...
 Plan, architecture plan | lint [plan|impl|qual|release] | config [--profile P]
@@ -34,7 +35,7 @@ import vip_state as vs  # noqa: E402
 STATE_CMDS = {"status", "set", "get", "gate", "stage", "require", "next", "check", "carry-gates"}
 FLOW_ONLY = {"plan", "lint", "config", "gen", "gen-profile", "worklist", "impl-check", "check-vip", "qual-init", "qual-run",
              "qual-collect", "qual-item", "manifest", "port", "carry"}
-STAGE_OF_LINT = {"S0": "plan", "S1": "plan", "S2": "plan", "S3": "plan", "S4": "impl", "S5": "qual", "S6": "release", "S7": "release"}
+STAGE_OF_LINT = {"R0": "plan", "R1": "plan", "S0": "plan", "S1": "plan", "S2": "plan", "S3": "plan", "S4": "impl", "S5": "qual", "S6": "release", "S7": "release"}
 
 
 def find_script(name: str) -> Path:
@@ -97,7 +98,12 @@ def main() -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(errors="replace")
     argv = sys.argv[1:]
+    trailing = []
+    if "proof-run" in argv and "--" in argv:
+        cut = argv.index("--")
+        argv, trailing = argv[:cut], argv[cut:]
     run_arg = pop_opt(argv, "--run")
+    argv.extend(trailing)
     if not argv or argv[0] in ("help", "-h", "--help"):
         print(__doc__)
         return 0
@@ -139,6 +145,22 @@ def main() -> int:
     p = vs.paths(run, st)
     tag, S = st["tag"], st["settings"]
     base = ["--run", str(run)]
+
+    if cmd == "research-init":
+        vs.proof.init_research(run, tag)
+        print("00_research/vip.json and dut.json (existing records preserved)")
+        return 0
+    if cmd in ("proof-init", "proof-run"):
+        if vs.cmd_stage(run, "S5", False):
+            return 1
+        if cmd == "proof-run":
+            return vs.proof.checked(vs.proof.capture, run, st, rest)
+        vs.proof.checked(vs.proof.init_proof, run, tag)
+        return 0
+    required_stage = {"plan": "S2", "config": "S3", "port": "S4", "gen-profile": "S4",
+                      "manifest": "S6", "qual-init": "S5", "qual-run": "S5"}
+    if cmd in required_stage and vs.cmd_stage(run, required_stage[cmd], False):
+        return 1
 
     if cmd in STATE_CMDS:
         return call("vip_state.py", [*base, cmd, *rest])
@@ -264,7 +286,10 @@ def main() -> int:
         if stage in ("qual", "release"):
             for e in p["evidence"]:
                 args += ["--evidence", str(e)]
-        return call("trace_lint.py", [*args, *rest])
+        rc = call("trace_lint.py", [*args, *rest])
+        if rc == 0 and stage in ("qual", "release"):
+            vs.proof.checked(vs.proof.verify, run, st)
+        return rc
     if cmd == "config":
         profile = spec_profile(p["spec"], st, pop_opt(rest, "--profile"))
         cfg_path = p["config"] if profile == S.get("profile", profile) else run / "03_arch" / f"vip_config_{profile}.json"

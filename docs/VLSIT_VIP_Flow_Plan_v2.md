@@ -1,5 +1,7 @@
 # VLSIT VIP Design Flow v2: kế hoạch
 
+> **Cập nhật v2.1** — [Quy tắc hiện hành](../spec_template/VLSIT_VIP_Design_Rule.md) và [hợp đồng bằng chứng](../shared/references/artifact_contract.md) bổ sung R0 nghiên cứu VIP, R1 chọn RTL độc lập và Gate 0 trước thiết kế. DUT chỉ phục vụ kiểm chứng S5. Gate 3 yêu cầu đủ kiểm tra theo chuẩn, self-test và mô phỏng với RTL độc lập sau regression gốc. Counterpart tự viết chỉ phục vụ self-test. Các mốc và kết quả v2.0 dưới đây phản ánh phiên bản trước.
+
 Phiên bản 2.0 · 2026-12-01 · Đã duyệt; trạng thái triển khai ở Mục 7 · Thay thế phần quy trình trong [VLSIT_VIP_Build_Process.md](VLSIT_VIP_Build_Process.md) (v0.2) sau khi được duyệt.
 Tài liệu đi kèm: rule [VLSIT_VIP_Design_Rule.md](../spec_template/VLSIT_VIP_Design_Rule.md), cấu trúc [VLSIT_VIP_Structure_v2.md](VLSIT_VIP_Structure_v2.md), nghiên cứu VIP thương mại [VIP_Commercial_Research.md](VIP_Commercial_Research.md), review guide gốc [VIP_STRUCTURE_GUIDE_REVIEW.md](VIP_STRUCTURE_GUIDE_REVIEW.md).
 

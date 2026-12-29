@@ -1,6 +1,6 @@
 ---
 name: vlsit-vip-flow
-description: Orchestrate the VLSIT ASIC VIP Design AI Flow end to end with the run-aware `vip` command. Create a numbered run directory, route each stage to its skill, enforce the four sign-off gates, and report honest evidence. Four modes: build a new SystemVerilog/UVM Verification IP from a protocol or standard specification (new), recover a specification from existing VIP code (reverse), fix VIP bugs with selective re-qualification (bugfix), and add features from a user requirement with a port of the implemented VIP (feature).
+description: Orchestrate the VLSIT ASIC VIP Design AI Flow end to end with the run-aware `vip` command. Create a numbered run directory, route each stage to its skill, enforce the five sign-off gates for design runs, and report honest evidence. Four modes: build a new SystemVerilog/UVM Verification IP from a protocol or standard specification (new), recover a specification from existing VIP code (reverse), fix VIP bugs with selective re-qualification (bugfix), and add features from a user requirement with a port of the implemented VIP (feature).
 ---
 
 # VLSIT ASIC VIP Design AI Flow (orchestrator)
@@ -28,7 +28,7 @@ Use precise scientific and engineering English for skill instructions, technical
 | a finished VIP (a run, or adopted code) with defects | `bugfix` | `vlsit-vip-bugfix` | `vip init <root> <tag> --mode bugfix --base-run <run>` |
 | a finished VIP and a new requirement | `feature` | `vlsit-vip-feature` | `vip init <root> <tag> --mode feature --base-run <run>` |
 
-A defect that turns out to be a specification error is a feature run. A VIP that was not built by this flow is first brought in by a reverse run; its later runs have layout `external` (no plan, no generated tree; the evidence is the project's regression report; Gate 2 does not apply). `vip next` and `vip brief` follow the mode of the run; the Loop below applies to all modes.
+A defect that turns out to be a specification error is a feature run. A VIP that was not built by this flow is first brought in by a reverse run; its later runs have layout `external` (no plan, no generated tree; evidence includes the project regression report plus all three proof methods; Gate 2 does not apply). `vip next` and `vip brief` follow the mode of the run; the Loop below applies to all modes.
 
 ## Start (mode new)
 
@@ -37,6 +37,10 @@ Ask only for what is missing, in one question: the specification (or the standar
 1. `vip doctor` (tools found: slang, Verilator, UVM).
 2. `vip init <root> <tag> <spec.md>` (a standard only: `vip scaffold <tag> --title ... --standard ... -o <spec.md>` first, and follow `vlsit-vip-spec-intake`).
 3. `vip set author="..." project="..." reviewer="..." profile=PROF-01`.
+
+## Research and separation
+
+After init, perform R0 with `vlsit-vip-feature-research` and R1 with `vlsit-vip-dut-research`. Validate both reports and obtain explicit Gate 0 approval before S0–S4. This also applies to bugfix and feature runs, including adopted code. Reverse inventory alone requires G1 only. Never use DUT information in VIP design. At S5 follow the proof contract in `references/artifact_contract.md`. Require three separate methods, even for changes.
 
 ## Loop
 
@@ -47,7 +51,7 @@ Repeat until `vip next` says done:
 3. `vip check` runs the exit check of the stage. Do not move on while it fails.
 4. At a gate present the exact artifacts and ask: "Do you approve `<artifact>` version N, including `<scope>`? Reply APPROVE, REVISE, or STOP." After `APPROVE`: `vip gate G# APPROVED --by "<NAME>" --note "<version>"`. A changed approved artifact reopens the gate and every later gate.
 
-Gates: G1 specification, G2 plan and architecture, G3 qualification evidence, G4 release. VIP-1 (end of S4) is an automatic check, not a gate.
+Gates: G0 research, G1 specification, G2 plan and architecture, G3 qualification evidence, G4 release. VIP-1 (end of S4) is an automatic check, not a gate.
 
 ## Failures
 

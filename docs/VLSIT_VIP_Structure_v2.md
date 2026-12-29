@@ -1,5 +1,7 @@
 # Cấu trúc VIP VLSIT v2: chuyên nghiệp và dễ hiểu
 
+> **Cập nhật v2.1** — [Quy tắc hiện hành](../spec_template/VLSIT_VIP_Design_Rule.md) và [hợp đồng bằng chứng](../shared/references/artifact_contract.md) bổ sung R0 nghiên cứu VIP, R1 chọn RTL độc lập và Gate 0 trước thiết kế. DUT chỉ phục vụ kiểm chứng S5. Gate 3 yêu cầu đủ kiểm tra theo chuẩn, self-test và mô phỏng với RTL độc lập sau regression gốc. Counterpart tự viết chỉ phục vụ self-test. Các mốc và kết quả v2.0 dưới đây phản ánh phiên bản trước.
+
 Phiên bản 2.0 · 2026-12-01 (đã duyệt, đã hiện thực trong generator và base library 2.0.0) · Đi kèm [VLSIT_VIP_Design_Rule.md](../spec_template/VLSIT_VIP_Design_Rule.md). Rule là luật; tài liệu này giải thích luật bằng hình và ví dụ cho kỹ sư. Khi hai tài liệu khác nhau, rule thắng.
 
 Thuật ngữ kỹ thuật giữ tiếng Anh. Ví dụ dùng APB (`<tag>` = `apb`).

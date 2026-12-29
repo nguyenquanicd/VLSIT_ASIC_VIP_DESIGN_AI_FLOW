@@ -5,6 +5,10 @@ description: Convert a protocol or standard document into a validated VIP specif
 
 # VIP specification intake (S0 and S1)
 
+## Research prerequisite and DUT isolation
+
+For design and changes, obtain G0 after R0 and R1 before design work. A blank spec scaffold may be created before research. The standard and errata govern protocol behavior. Keep reference DUT code, behavior and tests out of all design decisions. Use the DUT only in S5.
+
 ## Language convention
 
 Use precise scientific and engineering English for skill instructions, technical clarifications, review gates, plans, reports, and script messages. Distinguish observed results from assumptions. Bilingual English–Vietnamese content is reserved for README files and documents explicitly designated as user guidelines.

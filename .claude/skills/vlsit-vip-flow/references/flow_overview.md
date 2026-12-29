@@ -10,7 +10,7 @@ The flow turns a protocol or standard specification into a qualified, documented
 4. **The property is reviewed before it runs.** The check expression of each SVA requirement is in the specification (Section 8.1), so Gate 1 reviews the property that the generated checker implements.
 5. **The VIP is a design under test.** Each check has a passing positive trace and a negative trace that produces exactly one declared error, against an independent counterpart.
 6. **Evidence, not assertions.** A result is `PASS` only with a log. Missing tools, runs, or logs are `NOT_RUN`. User acceptance never changes a result.
-7. **The user decides at gates.** The flow stops at four sign-off gates and never assumes approval.
+7. **The user decides at gates.** The flow stops at five sign-off gates for a new VIP and never assumes approval.
 8. **Never guess; never overwrite.** Ask for a missing input; record each ambiguity as a decision; every run uses a new numbered directory.
 9. **Every check proves it can fail.** Besides its positive and negative tests, each MUST and SHOULD check is mutated: its negative test is rerun with the check waived and must then fail. A check that survives is `UNPROVEN`. The end-of-test summary lists checks whose antecedent never occurred as `NOT_EXERCISED` (rule VQUA-06, VCHK-07).
 10. **One source, every simulator.** VIP code stays in the portable SystemVerilog subset of rule Section 21 (VPRT), checked by `sv_portability_lint.py`, so the same files run on VCS, Xcelium, Questa, Riviera-PRO, and Verilator; the release lists a tool matrix.
@@ -20,12 +20,14 @@ The flow turns a protocol or standard specification into a qualified, documented
 
 | Stage | Skill | Writes | Gate or check at the end |
 |---|---|---|---|
+| R0 Feature research | `vlsit-vip-feature-research` | `00_research/vip.json` | `vip check R0` |
+| R1 Independent DUT research | `vlsit-vip-dut-research` | `00_research/dut.json` (verification only) | **Gate 0** |
 | S0 Scope and reuse | `vlsit-vip-spec-intake` | specification skeleton | none |
 | S1 Requirement extraction | `vlsit-vip-spec-intake` | `<tag>_vip_spec.md`, extraction report | **Gate 1** (VIP-0) |
 | S2 vPlan and traceability | `vlsit-vip-vplan` | `requirements.csv`, `vplan.md` | `vip lint plan` |
 | S3 Architecture and API | `vlsit-vip-architect` | `vip_config.json`, `vip_arch.md` | **Gate 2** |
 | S4 Generate and implement | `vlsit-vip-generator` | `04_vip/<tag>_vip/` | **VIP-1** automatic: `vip check-vip`, `vip lint impl` |
-| S5 Qualification | `vlsit-vip-qualifier` | evidence, logs, report | **Gate 3** (VIP-2) |
+| S5 Qualification | `vlsit-vip-qualifier` | standard, self-test and independent RTL evidence, logs and report | **Gate 3** (VIP-2) |
 | S6 Package and trial | `vlsit-vip-release` | README, trial record | trial |
 | S7 Sign-off and maintenance | `vlsit-vip-release` | release notes, manifest | **Gate 4** (VIP-3) |
 
@@ -51,12 +53,12 @@ The flow turns a protocol or standard specification into a qualified, documented
 
 | Mode | Command | Skill | Gates |
 |---|---|---|---|
-| `new` | `vip init <root> <tag> <spec.md>` | stage skills S0 to S7 | G1 G2 G3 G4 |
+| `new` | `vip init <root> <tag> <spec.md>` | stage skills S0 to S7 | G0 G1 G2 G3 G4 |
 | `reverse` | `vip init <root> <tag> --mode reverse --code <dir>` | `vlsit-vip-code-analyzer` | G1 (refused while `UNVERIFIED` marks remain) |
-| `bugfix` | `vip init <root> <tag> --mode bugfix --base-run <run>` | `vlsit-vip-bugfix` | G1 and G2 carried, G3, G4 |
-| `feature` | `vip init <root> <tag> --mode feature --base-run <run>` | `vlsit-vip-feature` | G1 (delta), G2, G3, G4 |
+| `bugfix` | `vip init <root> <tag> --mode bugfix --base-run <run>` | `vlsit-vip-bugfix` | G0 then G1 and G2 carried, G3, G4 |
+| `feature` | `vip init <root> <tag> --mode feature --base-run <run>` | `vlsit-vip-feature` | G0, G1 (delta), G2, G3, G4 |
 
-Change runs re-qualify selectively. `vip impact` maps the changed files to checks, requirements, and traces; `vip carry` keeps the PASS evidence of untouched traces (labelled `carried:`); `vip qual-run --impacted` runs the rest. A change to shared code (interface, base, agent, drivers, monitor, item, config, package) re-runs every trace.
+Change runs refresh Gate 0 and all three verification methods. Apply the proof contract in `artifact_contract.md` to both generated and adopted trees. Keep DUT details outside design. Only the existing trace matrix permits selective reuse. `vip impact` maps the changed files to checks, requirements, and traces; `vip carry` keeps the PASS evidence of untouched traces (labelled `carried:`); `vip qual-run --impacted` runs the rest. A change to shared code (interface, base, agent, drivers, monitor, item, config, package) re-runs every trace.
 
 ## 3. Gate approval protocol
 

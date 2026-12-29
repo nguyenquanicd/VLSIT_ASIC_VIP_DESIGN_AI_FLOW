@@ -1,6 +1,6 @@
 # VLSIT Verification IP Design Rules (v2)
 
-> **Status:** v2.0, approved 2026-12-01. Replaces v1; Section 22 maps every v1 rule to v2.
+> **Status:** v2.1 working revision. Extends the approved v2.0 of 2026-12-01. Replaces v1; Section 22 maps every v1 rule to v2.
 > **Basis:** the section order and the intent of `VIP_STRUCTURE_GUIDE.md` (the "guide"), turned into checkable rules; the v1 rules that the flow already enforced; the review `docs/VIP_STRUCTURE_GUIDE_REVIEW.md`; commercial and published VIP practice in `docs/VIP_Commercial_Research.md`.
 > **Purpose:** rules for a SystemVerilog/UVM Verification IP (VIP) that drives, observes, and checks an ASIC interface protocol. Priority order when two rules pull apart: (1) every protocol violation is detected and none is reported falsely, (2) the same source runs on as many simulators as possible, (3) reuse across projects without editing VIP source, (4) an engineer can use the VIP from the README alone, (5) the smallest file set that achieves 1 to 4.
 > **Language baseline:** IEEE 1800-2017 restricted to the portable subset of Section 21; UVM IEEE 1800.2-2020 (a UVM 1.2 profile is allowed when the VIP specification selects it).
@@ -36,6 +36,13 @@
 
 - **VSCP-04** [MUST] A released VIP provides all six capabilities of guide Section 1, each with evidence: stimulus and pin driving (when an active role is in scope), independent observation, protocol checks, functional coverage with diagnostics, configuration with extension points and examples, and a self-test regression.
 - **VSCP-05** [MUST] A VIP that implements only part of the standard states the unsupported features in the README `Limitations` section. A placeholder is never presented as supported behavior.
+
+### 1.1 Research, approval and information boundaries
+
+- **VRES-01** [MUST] R0 surveys existing VIPs for the requested revision before design. Cite vendor documentation and open-source repositories searched, versions, limitations and unsuccessful searches.
+- **VRES-02** [MUST] Produce a feature comparison with sources, roles, configuration/API, checks, coverage, injection, gaps and build/reuse decisions. The protocol standard and its errata determine normative behavior. A feature claim needs a clause or an explicitly non-normative user requirement.
+- **VRES-03** [MUST] R1 selects pre-existing independent RTL for qualification. Gate 0 requires review of both records, provenance, independence and planned role coverage before design. If a candidate is unavailable, document the gap and block qualification. Research may be refreshed for a change. Reverse inventory alone is outside qualification.
+- **VRES-04** [MUST NOT] Use a verification DUT, its implementation, register map, tests, outputs or quirks to derive VIP requirements, architecture, timing, property expressions, drivers, coverage, expected results or protocol models. S0–S4 receive only R1 approval status. Keep integration glue and DUT sources outside the VIP. Resolve discrepancies against cited clauses and reopen the appropriate gate.
 
 ## 2. Architectural layers and check ownership (guide Section 2)
 
@@ -310,6 +317,19 @@
 - **VQUA-11** [SHOULD] With the `formal` profile, each assertion is proven or bounded-proven against assumptions of the other role, and each `cover` is shown reachable; the proof depth is recorded.
 - **VQUA-12** [SHOULD] When an independent reference checker exists for the protocol (for example the Arm protocol assertions for AMBA), the self-test runs it alongside the VIP checker on the same traces; any disagreement is analysed and recorded as a VIP defect, a reference defect, or a specification ambiguity.
 
+### 15.1 Three mandatory and complementary verification methods
+
+- **VQUA-13** [MUST] Execute a standard-based verification suite per variant. An independent reviewer maps every in-scope normative clause to expected behavior, legal boundary cases and violations, including expected IDs and severity. Use standard vectors where available. Document the independent derivation otherwise. Compare observed outcomes against those expectations. Neither the DUT nor the VIP supplies the oracle. Inspection, generation and type checking alone cannot establish a simulation result.
+- **VQUA-14** [MUST] Retain all self-tests, mutation and coverage obligations. A separately written behavioral counterpart may inject faults in self-test only. It cannot qualify as independent RTL or replace the standard-based checks.
+- **VDUT-01** [MUST] Exercise every declared VIP role with at least one compatible, independently developed, pre-existing RTL implementation. Pin each approved DUT and document role, variant, observed traffic and unsupported combinations.
+- **VDUT-02** [MUST NOT] Generate, rewrite or adapt RTL to supply a missing reference DUT. Reject AI-generated substitutes, loopback, stubs, transactors, behavioral models and sources of unknown independence. A harness may connect signals and report results without implementing DUT behavior.
+- **VDUT-03** [MUST] Record repository origin, full Git revision, provenance, license, top, tracked RTL path, protocol revision, configuration, native regression and reviewer. Review the actual elaborated hierarchy and build inputs against the approved RTL.
+- **VDUT-04** [MUST] Run the original DUT regression before integration. Keep its original acceptance criteria, pass log and build identity. A missing or failing baseline blocks use of that DUT.
+- **VDUT-05** [MUST] Execute an actual simulator with the frozen VIP and approved, unmodified RTL. Record tool and version, command, exit status, build ID, configuration, seed, logs and results. Check both VIP observations and protocol outcomes. Disagreement is triaged against the standard. Never tune the VIP to accept nonconforming RTL.
+- **VDUT-06** [MUST] Keep separate proof for standard verification, VIP self-test, DUT baseline and RTL integration. No reuse of a log across methods. A change to the approved source or evidence invalidates sign-off. Missing runs are `NOT_RUN`.
+- **VDUT-07** [MUST] All three methods must pass for VIP-2, including change releases and externally adopted VIPs. A waiver, carried result or user decision cannot replace a method.
+- **VDUT-08** [MUST] Block Gate 3 and release on incomplete or stale proof. Require qualification lint for generated layouts and project regression for external layouts. Reviewers must verify independence, simulator authenticity and the correspondence of logs to actual builds. Schema and hash checks alone cannot establish these facts.
+
 ## 16. Documentation and release
 
 - **VDOC-01** [MUST] The README has these sections, in this order: Purpose and `spec_rev`; Quickstart (three steps, VAPI-01); Configuration table (knob, type, default, legal values, runtime-changeable); Interface and widths; Ports and transaction types; Check list (check ID, requirement, severity, owner); Coverage summary; Extension points; Error injection; Debug; Limitations; Compile and run.
@@ -331,9 +351,9 @@
 
 | Gate | Criteria |
 |---|---|
-| **VIP-0 Spec locked** | Specification validated; 100% of the normative sentences of the standard classified (check, coverage, or `NONE:<reason>`); requirements reviewed by a non-implementer (VQUA-09); revision locked |
+| **VIP-0 Spec locked** | For design runs, Gate 0 research approved. Specification validated; 100% of the normative sentences of the standard classified (check, coverage, or `NONE:<reason>`); requirements reviewed by a non-implementer (VQUA-09); revision locked |
 | **VIP-1 Functional** | `hdl/` lint clean without UVM; UVM tree compiles on the target simulator; quickstart passes; every MUST `SIG`/`SEQ`/`TXN` requirement has an implemented check; trace lint clean |
-| **VIP-2 Qualified** | All VQUA-01 to VQUA-07 tests pass; no check `UNPROVEN` (VQUA-06); coverage model of Section 10 closed except categorized exclusions; no `NOT_EXERCISED` check; no unexpected error in any log |
+| **VIP-2 Qualified** | VQUA-13, VQUA-14 and VDUT-01 through VDUT-08 satisfied. All VQUA-01 to VQUA-07 tests pass; no check `UNPROVEN` (VQUA-06); coverage model of Section 10 closed except categorized exclusions; no `NOT_EXERCISED` check; no unexpected error in any log |
 | **VIP-3 Release** | Multi-seed regression passes on all variants; first-time-user trial done (VAPI-05); independent review recorded; version and `spec_rev` tagged; release content complete (VDOC-05) |
 
 ## 18. Prohibited constructs

@@ -36,20 +36,25 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vip_common as vc  # noqa: E402
 
+import vip_proof as proof  # noqa: E402
+
 SUBDIRS = ["01_spec", "02_plan", "03_arch", "04_vip", "05_qual", "06_release"]
-STAGES = [f"S{i}" for i in range(8)]
+STAGES = ["R0", "R1"] + [f"S{i}" for i in range(8)]
 GATES = {
+    "G0": "VIP research and verification-only DUT selection",
     "G1": "specification approval (VIP-0)",
     "G2": "plan and architecture approval",
     "G3": "qualification evidence review (VIP-2)",
     "G4": "release approval (VIP-3)",
 }
 REQUIRES = {
+    "R0": [], "R1": [],
     "S0": [], "S1": [], "S2": ["G1"], "S3": ["G1"], "S4": ["G1", "G2"], "S5": ["G1", "G2"],
     "S6": ["G1", "G2", "G3"], "S7": ["G1", "G2", "G3"],
 }
-GATE_NEEDS = {"G2": ["G1"], "G3": ["G1", "G2"], "G4": ["G1", "G2", "G3"]}
+GATE_NEEDS = {"G1": ["G0"], "G2": ["G1"], "G3": ["G1", "G2"], "G4": ["G1", "G2", "G3"]}
 DEFAULT_ARTIFACTS = {
+    "G0": lambda tag: [proof.R0, proof.R1],
     "G1": lambda tag: [f"01_spec/{tag}_vip_spec.md"],
     "G2": lambda tag: ["02_plan/requirements.csv", "02_plan/vplan.md", "03_arch/vip_config.json", "03_arch/vip_arch.md"],
     "G3": lambda tag: ["05_qual/qualification_report.md"],
@@ -92,6 +97,8 @@ def load(run: Path) -> dict:
         raise SystemExit(f"error: no vip_state.json in {run}")
     st = json.loads(p.read_text(encoding="utf-8"))
     st.setdefault("settings", {})
+    # Existing runs require fresh research before further design or release.
+    st["gates"].setdefault("G0", {"status": "PENDING", "artifacts": {}})
     return st
 
 
@@ -104,6 +111,8 @@ def external(st: dict) -> bool:
 
 
 def active_gates(st: dict) -> list[str]:
+    if st.get("mode") == "reverse":
+        return ["G1"]
     return [g for g in GATES if not (g == "G2" and external(st))]
 
 
@@ -158,6 +167,12 @@ def cmd_init(a: argparse.Namespace) -> int:
     elif mode in ("bugfix", "feature"):
         import vip_change as vch
         vch.start_change(mode, Path(a.base_run), run, a.tag, st)
+    if mode != "reverse":
+        if mode in ("feature", "bugfix"):
+            for rel in (proof.R0, proof.R1):
+                vch.copy_into(Path(a.base_run) / rel, run / rel)
+        proof.init_research(run, a.tag)
+        st["stage"] = "R0"
     if a.spec:
         src = Path(a.spec)
         if not src.is_file():
@@ -176,6 +191,14 @@ def drift(run: Path, st: dict) -> list[str]:
     for g, info in st["gates"].items():
         if info["status"] != "APPROVED":
             continue
+        if g == "G3" and proof.PROOF not in info["artifacts"]:
+            out.append("G3: independent verification required")
+        if g == "G3" and (run / proof.PROOF).is_file():
+            try:
+                if proof.read(run / proof.PROOF)["build"] != proof.build_id(run):
+                    out.append("G3: VIP sources changed")
+            except (KeyError, ValueError, OSError):
+                out.append("G3: invalid or missing qualification build")
         for rel, digest in info["artifacts"].items():
             p = run / rel
             if not p.is_file():
@@ -238,7 +261,9 @@ def cmd_get(run: Path) -> int:
 
 def cmd_gate(run: Path, a: argparse.Namespace) -> int:
     st = load(run)
-    if a.gate not in GATES:
+    if reopen_changed(run, st):
+        save(run, st)
+    if a.gate not in active_gates(st):
         raise SystemExit(f"error: gate must be one of {list(GATES)}")
     if a.decision == "APPROVED":
         if not a.by:
@@ -248,7 +273,12 @@ def cmd_gate(run: Path, a: argparse.Namespace) -> int:
         for need in GATE_NEEDS.get(a.gate, []):
             if need in active_gates(st) and st["gates"][need]["status"] != "APPROVED":
                 raise SystemExit(f"error: {a.gate} cannot be approved before {need}")
-        rels = list(a.artifact or default_artifacts(a.gate, st))
+        rels = default_artifacts(a.gate, st) + list(a.artifact or [])
+        if a.gate == "G0":
+            proof.checked(proof.research, run, st["tag"])
+        if a.gate in ("G3", "G4"):
+            if cmd_check(run, "S5" if a.gate == "G3" else "S7", rels):
+                raise SystemExit("blocked: qualification or release lint failed")
         if a.gate == "G1" and not a.allow_unverified:
             spec = run / f"01_spec/{st['tag']}_vip_spec.md"
             n = spec.read_text(encoding="utf-8", errors="replace").count("UNVERIFIED") if spec.is_file() else 0
@@ -278,6 +308,8 @@ def cmd_carry_gates(run: Path, by: str, note: str) -> int:
         raise SystemExit("error: carry-gates is for bugfix runs; a feature run changes the specification and needs its own gates")
     if not by:
         raise SystemExit("error: --by is required (the user who confirmed that the spec, plan, and architecture stay as approved)")
+    if blockers(run, st, "S1"):
+        raise SystemExit("blocked: approve G0 before carrying G1/G2")
     base = Path(st["base_run"])
     bst = json.loads((base / "vip_state.json").read_text(encoding="utf-8"))
     done = []
@@ -305,7 +337,10 @@ def cmd_carry_gates(run: Path, by: str, note: str) -> int:
 
 def blockers(run: Path, st: dict, stage: str) -> list[str]:
     reopen_changed(run, st)
-    return [f"{g} is {st['gates'][g]['status']} ({GATES[g]})" for g in REQUIRES[stage]
+    needs = list(REQUIRES[stage])
+    if stage.startswith("S"):
+        needs.insert(0, "G0")
+    return [f"{g} is {st['gates'][g]['status']} ({GATES[g]})" for g in needs
             if g in active_gates(st) and st["gates"][g]["status"] != "APPROVED"]
 
 
@@ -431,6 +466,16 @@ def next_action(run: Path, st: dict) -> tuple[str, str, str]:
     ext = external(st)
     if mode == "reverse":
         return next_reverse(run, st, p, g)
+    if not g["G0"]:
+        try:
+            proof.research(run, tag, True)
+        except (ValueError, TypeError, OSError):
+            return "R0", "research comparable VIPs and document feature gaps", "vip research-init ; vip brief R0"
+        return "R1", "select independent RTL for verification only and request Gate 0", "vip brief R1 ; vip check R1"
+    if g["G1"] and (ext or g["G2"]) and not g["G3"] and not (run / proof.PROOF).exists():
+        report = "regression_report.md" if ext else "qualification_report.md"
+        if (p["qual"] / report).exists() or (p["evidence"] and not count_todo(p["vip"])):
+            return "S5", "collect standard, self-test and independent RTL proof", "vip proof-init ; vip brief S5"
     if mode == "bugfix":
         return next_bugfix(run, st, p, g)
     if mode == "feature":
@@ -512,13 +557,27 @@ def cmd_next(run: Path) -> int:
     return 0
 
 
-def cmd_check(run: Path, stage: str | None) -> int:
+def cmd_check(run: Path, stage: str | None, artifacts: list[str] | None = None) -> int:
     import trace_lint as tl
     import validate_vip_spec as vv
     st = load(run)
     stage = (stage or st["stage"]).upper()
     p = paths(run, st)
     rep = None
+    if stage in ("R0", "R1"):
+        proof.checked(proof.research, run, st["tag"], stage == "R0")
+        print(f"{stage} research records validated")
+        return 0
+    if stage in ("S5", "S6", "S7"):
+        files = proof.checked(proof.verify, run, st)
+        if artifacts is not None:
+            artifacts.extend(files)
+        if external(st):
+            report = run / "05_qual/regression_report.md"
+            if not report.is_file() or not report.stat().st_size:
+                raise SystemExit("blocked: external project regression report required")
+            print("External regression report and independent evidence present")
+            return 0
     if external(st) and stage not in ("S0", "S1"):
         print(f"{stage} check: not applicable to code that was not generated by this flow (layout external); "
               "the evidence is the regression report and the bug log")

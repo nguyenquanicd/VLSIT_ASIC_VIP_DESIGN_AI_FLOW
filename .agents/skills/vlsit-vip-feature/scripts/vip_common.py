@@ -91,7 +91,7 @@ REQUIRED_TABLES = [
 FIXED_ID_TABLES = {
     "contract": [f"UC-{i:02d}" for i in range(1, 14)],
     "policy": [f"CP-{i:02d}" for i in range(1, 8)],
-    "qualplan": [f"QP-{i:02d}" for i in range(1, 8)],
+    "qualplan": [f"QP-{i:02d}" for i in range(1, 10)],
     "gates": [f"VIP-{i}" for i in range(0, 4)],
     "packaging": [f"PK-{i:02d}" for i in range(1, 6)],
 }

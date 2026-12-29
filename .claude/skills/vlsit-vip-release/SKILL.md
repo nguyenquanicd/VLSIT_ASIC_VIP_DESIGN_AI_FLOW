@@ -5,6 +5,10 @@ description: Package a qualified VIP and release it with evidence. Complete the 
 
 # VIP packaging, release, and maintenance (S6 and S7)
 
+## Release prerequisite
+
+Require current G0 and G3 and verify `vip check S5` before release. Preserve separate standard, self-test and RTL evidence links and provenance in release notes. Distribute no third-party DUT source.
+
 ## Language convention
 
 Use precise scientific and engineering English for skill instructions, technical clarifications, review gates, plans, reports, code comments, and script messages. Distinguish observed results from assumptions. Bilingual English–Vietnamese content is reserved for README files and documents explicitly designated as user guidelines.

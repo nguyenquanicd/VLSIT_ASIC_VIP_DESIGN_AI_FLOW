@@ -318,13 +318,15 @@ N/A: APB defines no transaction semantics beyond the signal-level and sequence-l
 | QP-05 | Simulators | Command templates are set per simulator in the run script; Verilator lint covers the interface and the checker |
 | QP-06 | Coverage closure | All valid bins of Section 9 and Section 5.6 closed; exclusions need a category and a reason |
 | QP-07 | Lint and formal | Verilator lint of the interface and checker without UVM; formal use of the checkers is not planned |
+| QP-08 | Standard verification | Independently review every normative clause and run boundary and error vectors against standard-derived expectations for every variant. |
+| QP-09 | Independent RTL | Run the original regression and verify every VIP role against pre-existing independent RTL (VDUT). Use the DUT only for verification. No generated substitute. |
 
 | Gate | Criteria |
 |---|---|
-| VIP-0 | Defaults of VLSIT_VIP_Design_Rule.md Section 11 |
-| VIP-1 | Defaults of VLSIT_VIP_Design_Rule.md Section 11 |
-| VIP-2 | Defaults of VLSIT_VIP_Design_Rule.md Section 11 |
-| VIP-3 | Defaults of Section 11, with 20 seeds per variant |
+| VIP-0 | Defaults of VLSIT_VIP_Design_Rule.md Section 17 |
+| VIP-1 | Defaults of VLSIT_VIP_Design_Rule.md Section 17 |
+| VIP-2 | Defaults of VLSIT_VIP_Design_Rule.md Section 17 |
+| VIP-3 | Defaults of Section 17, with 20 seeds per variant |
 
 ## 12. Deliverables and packaging
 

@@ -18,6 +18,17 @@ import sys
 from pathlib import Path
 
 BRIEFS = {
+"R0": {
+ "title": "VIP feature research (vlsit-vip-feature-research)",
+ "goal": "Compare existing VIPs against the standard and identify gaps.",
+ "do": ["vip research-init", "Fill 00_research/vip.json from cited sources. Keep DUT information out."],
+ "rules": ["VRES"], "done": "vip check R0", "gate": None},
+"R1": {
+ "title": "Verification-only DUT selection (vlsit-vip-dut-research)",
+ "goal": "Pin pre-existing independent RTL. Never derive VIP behavior from a DUT.",
+ "do": ["Document provenance and original regression in 00_research/dut.json", "vip check R1"],
+ "rules": ["VRES", "VDUT"], "done": "Both reports reviewed by the user.",
+ "gate": "Approve the comparison and the verification-only DUT selection? APPROVE, REVISE or STOP."},
 "S0": {
  "title": "Scope and reuse (skill vlsit-vip-spec-intake)",
  "goal": "Fix the standard revision, roles, profiles, options, reuse decision, and tools.",
@@ -209,6 +220,9 @@ def main() -> int:
         gates = " ".join(f"{g}:{i['status'][:4]}" for g, i in s["gates"].items() if not (light and g == "G2"))
         print(f"run {s['run']}  mode {mode}  stage {s['stage']}  gates {gates}")
         b = {**b, **OVERRIDES.get(mode, {}).get(st, {})}
+    if st == "S5":
+        print("All releases: vip proof-init. Collect standard and self-test runs per variant, "
+              "original DUT regression and independent RTL results for every VIP role. See artifact_contract.md.")
     print(f"{st}  {b['title']}")
     print(f"Goal: {b['goal']}")
     print("Do:")

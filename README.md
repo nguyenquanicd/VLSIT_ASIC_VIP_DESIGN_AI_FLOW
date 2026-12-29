@@ -14,14 +14,22 @@ The flow follows a process built from published protocol-VIP and checker-IP prac
 4. **Traceability for every requirement.** Requirement, check, coverage, stimulus or injection, positive trace, negative trace, result. / Truy vết từng requirement đến check, coverage, kích thích, trace đúng, trace sai và kết quả.
 5. **The VIP is a design under test.** Every check has a legal trace that stays silent and an illegal trace that fires exactly once, against an independent counterpart. / VIP là thiết kế cần kiểm chứng: mỗi check có trace đúng và trace sai với counterpart độc lập.
 6. **Evidence, not claims.** A result is `PASS` only with a log; a missing run is `NOT_RUN`. / Kết quả chỉ là `PASS` khi có log; chưa chạy là `NOT_RUN`.
-7. **Four sign-off gates** owned by the user. / Bốn gate duyệt do người dùng quyết định.
+7. **Five gates for new VIPs** starting with research. / Người dùng duyệt năm gate cho VIP mới, bắt đầu từ nghiên cứu.
 8. **Every check proves it can fail (rule v2).** Each MUST and SHOULD check is mutated: its negative test reruns with the check waived and must fail; the end-of-test summary flags checks that were never exercised. / Mỗi check phải chứng minh nó bắt được lỗi: chạy lại test âm với check bị tắt thì test phải FAIL; bảng tổng kết cuối test báo check chưa từng được kích hoạt (`NOT_EXERCISED`).
 9. **One source, every simulator.** Generated code stays in the portable SystemVerilog subset (rule Section 21, `sv_portability_lint.py`) for VCS, Xcelium, Questa, Riviera-PRO, and Verilator. / Code nằm trong tập con SystemVerilog chạy được trên mọi simulator phổ biến.
 10. **Easy to read.** Every VIP has the same layout (`hdl/`, `uvm/`, `selftest/`, `examples/`, `sim/`), one cfg, three integration steps, one README. See [VLSIT_VIP_Structure_v2.md](docs/VLSIT_VIP_Structure_v2.md). / Mọi VIP cùng một cấu trúc dễ đọc.
 
+## Research and independent verification / Nghiên cứu và kiểm chứng độc lập
+
+**v2.1** — R0 compares available VIPs. R1 selects existing independent RTL exclusively for verification. Only the standard and its errata define protocol behavior. Never derive VIP design from the DUT. Gate 0 precedes design and change work. Reverse inventory alone ends at G1.
+
+**Gate 3 yêu cầu đủ ba phương pháp**. Chạy vector theo chuẩn với kết quả kỳ vọng được review độc lập. Chạy self-test gồm kiểm tra dương, âm, mutation và coverage. Chạy regression gốc của DUT trước khi ghép VIP đã khóa với RTL độc lập cho từng vai trò. Model chỉ phục vụ self-test. Không dùng DUT để thiết kế VIP hoặc nhờ AI dựng DUT thay thế. Thiếu bằng chứng thì dừng duyệt. Áp dụng cả cho bugfix và feature.
+
+See [research and evidence commands](shared/references/artifact_contract.md#research-and-qualification-contract-v21) and [design rules](spec_template/VLSIT_VIP_Design_Rule.md). Existing runs use `vip research-init` and need review before further release. Update earlier specs with QP-08 and QP-09.
+
 ## Flow / Quy trình
 
-One command, `vip init`, starts a run in one of four modes; every mode uses the same run directory, the same `vip` command, the same gates, and the same evidence rules. / Một lệnh `vip init` mở một run ở một trong bốn chế độ; mọi chế độ dùng chung thư mục run, lệnh `vip`, gate và quy tắc bằng chứng.
+One command, `vip init`, starts a run in one of four modes; every mode uses the same run directory, the same `vip` command, mode-specific gates and evidence rules. / Một lệnh `vip init` mở một run ở một trong bốn chế độ; mọi chế độ dùng chung thư mục run, lệnh `vip`, gate và quy tắc bằng chứng.
 
 ### The VIP life cycle / Vòng đời của VIP
 
@@ -63,6 +71,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
+    R0["R0 VIP research"] --> R1["R1 Verification-only RTL selection"] --> G0{{"Gate 0 research"}} --> A
     A["S0-S1 intake<br/>standard to spec<br/>vlsit-vip-spec-intake"] --> G1{{"Gate 1<br/>specification"}}
     G1 --> B["S2 vPlan and traceability<br/>vlsit-vip-vplan"]
     B --> C["S3 architecture and API<br/>vlsit-vip-architect"]
@@ -77,6 +86,8 @@ flowchart TD
 
 | Stage | Skill | Output | Gate |
 |---|---|---|---|
+| R0 | `vlsit-vip-feature-research` | VIP comparison | `vip check R0` |
+| R1 | `vlsit-vip-dut-research` | Independent DUT provenance and roles | Gate 0 |
 | S0, S1 | `vlsit-vip-spec-intake` | validated `<tag>_vip_spec.md`, extraction report | Gate 1: specification |
 | S2 | `vlsit-vip-vplan` | `requirements.csv`, `vplan.md`, trace tables | `vip lint plan` |
 | S3 | `vlsit-vip-architect` | `vip_config.json`, `vip_arch.md` | Gate 2: plan and architecture |
@@ -156,6 +167,8 @@ Each skill has a Codex copy and a Claude Code copy with the same content. / Mỗ
 | Skill | Purpose / Mục đích | Guides / Hướng dẫn |
 |---|---|---|
 | vlsit-vip-flow | Orchestrate the flow, gates, and run state. / Điều phối flow, gate và trạng thái run. | [Codex](.agents/skills/vlsit-vip-flow/README.md) · [Claude](.claude/skills/vlsit-vip-flow/README.md) |
+| vlsit-vip-feature-research | Compare existing VIPs | [Codex](.agents/skills/vlsit-vip-feature-research/README.md) · [Claude](.claude/skills/vlsit-vip-feature-research/README.md) |
+| vlsit-vip-dut-research | Select independent RTL for verification only | [Codex](.agents/skills/vlsit-vip-dut-research/README.md) · [Claude](.claude/skills/vlsit-vip-dut-research/README.md) |
 | vlsit-vip-spec-intake | Standard to validated VIP specification. / Từ standard đến spec VIP đã kiểm hợp lệ. | [Codex](.agents/skills/vlsit-vip-spec-intake/README.md) · [Claude](.claude/skills/vlsit-vip-spec-intake/README.md) |
 | vlsit-vip-vplan | Verification plan and traceability. / Kế hoạch kiểm chứng và truy vết. | [Codex](.agents/skills/vlsit-vip-vplan/README.md) · [Claude](.claude/skills/vlsit-vip-vplan/README.md) |
 | vlsit-vip-architect | Architecture, API, and `vip_config.json`. / Kiến trúc, API và `vip_config.json`. | [Codex](.agents/skills/vlsit-vip-architect/README.md) · [Claude](.claude/skills/vlsit-vip-architect/README.md) |
@@ -189,7 +202,7 @@ Check the whole repository at any time: `python3 scripts/selftest.py` (about 30 
 | Claude Code | `.claude/skills/<skill-name>/` | `$HOME/.claude/skills/<skill-name>/` |
 
 1. **Use this repository directly.** Open it in Claude Code or Codex CLI; each tool discovers its own folder. Restart Codex if a new skill does not appear. / Mở repository trực tiếp; mỗi công cụ tự nhận diện thư mục của nó.
-2. **Copy all ten skills** into the target project (keep each folder whole). The flow skill routes to the others. / Chép đủ mười skill vào project đích, giữ nguyên từng thư mục.
+2. **Copy all twelve skills** into the target project (keep each folder whole). The flow skill routes to the others. / Chép đủ mười hai skill vào project đích, giữ nguyên từng thư mục.
 3. **Claude Code, one session from elsewhere:** `claude --add-dir <this repository>`.
 4. **Codex from GitHub:** `$skill-installer Install vlsit-vip-flow from <OWNER>/<REPOSITORY>, path .agents/skills/vlsit-vip-flow` (repeat for each skill).
 
@@ -207,7 +220,12 @@ The other modes (Codex: replace `/` by `$`):
 
 Every skill bundles `scripts/vip.py`, a run-aware command: it finds the run directory, takes paths and settings from the run state, and prints short output.
 
-    vip init <root> apb <spec.md>          vip plan                vip gen
+    vip init <root> apb <spec.md>
+    vip brief R0                            vip check R0
+    vip brief R1                            vip check R1
+    vip gate G0 APPROVED --by "<NAME>"     # only after explicit user approval
+    vip proof-init                          # S5, after G1/G2 and implementation
+    vip proof-run 1 -- <command>            # one command for each proof row
     vip set author=".." project=".."        vip lint plan           vip worklist --n 5
     vip next                                vip config              vip check-vip
     vip brief S4                            vip query rows requirements ...   vip qual-init / qual-run / qual-collect
@@ -250,7 +268,7 @@ The input is a VIP specification in [VLSIT_ASIC_VIP_Specification_Template.md](s
 |---|---|
 | `spec_template/` | The input template, the VIP design rules v2 (`V...` rule IDs, MUST / SHOULD / MAY, portable subset `VPRT`), and a README |
 | `shared/` | Single source of the files that skills bundle: scripts and reference documents |
-| `.claude/skills/`, `.agents/skills/` | The ten skills for Claude Code and Codex CLI |
+| `.claude/skills/`, `.agents/skills/` | The twelve skills for Claude Code and Codex CLI |
 | `scripts/` | `sync_skills.py` (copies shared files into the skills and mirrors Claude to Codex; `--check` reports drift) and `selftest.py` |
 | `examples/apb/` | A filled APB specification (worked example) |
 | `docs/` | Flow plan v2, VIP structure v2, commercial VIP research, review of the structure guide, the build process (Appendix B: reverse, bugfix, feature), and the research evidence (Vietnamese) |
@@ -259,7 +277,7 @@ Edit shared files in `shared/`, `spec_template/`, or `examples/`; edit skill-spe
 
 ## Verification status of this repository / Trạng thái kiểm chứng
 
-Measured on 2026-12-01 (rule v2, base library 2.0.0) with Python 3.12.10, Verilator 5.053, slang 12.0.0, and Accellera UVM 2020.3.1. `python3 scripts/selftest.py --uvm-home <UVM>` reproduces these results: 47 steps PASS, 0 FAIL, 0 SKIP.
+Historical results before the new research and RTL gates. Measured on 2026-12-01 (rule v2, base library 2.0.0) with Python 3.12.10, Verilator 5.053, slang 12.0.0, and Accellera UVM 2020.3.1. The previous self-test recorded: 47 steps PASS, 0 FAIL, 0 SKIP.
 
 | Item | Result |
 |---|---|

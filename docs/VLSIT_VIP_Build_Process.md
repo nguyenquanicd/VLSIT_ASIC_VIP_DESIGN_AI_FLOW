@@ -1,5 +1,7 @@
 # VLSIT VIP-FLOW — Quy trình xây dựng Verification IP từ specification
 
+> **Cập nhật v2.1** — [Quy tắc hiện hành](../spec_template/VLSIT_VIP_Design_Rule.md) và [hợp đồng bằng chứng](../shared/references/artifact_contract.md) bổ sung R0 nghiên cứu VIP, R1 chọn RTL độc lập và Gate 0 trước thiết kế. DUT chỉ phục vụ kiểm chứng S5. Gate 3 yêu cầu đủ kiểm tra theo chuẩn, self-test và mô phỏng với RTL độc lập sau regression gốc. Counterpart tự viết chỉ phục vụ self-test. Các mốc và kết quả v2.0 dưới đây phản ánh phiên bản trước.
+
 > **Lưu ý (2026-12-01):** phần quy trình và kiến trúc của tài liệu này là bản v0.2 theo rule v1. Bản hiện hành là [VLSIT_VIP_Flow_Plan_v2.md](VLSIT_VIP_Flow_Plan_v2.md) và [VLSIT_VIP_Structure_v2.md](VLSIT_VIP_Structure_v2.md); rule ID ở đây là ID v1, bảng ánh xạ ở mục 22 của rule v2.
 
 Phiên bản 0.2 (draft) · 2026-10-10 · Phạm vi: VIP SystemVerilog/UVM cho giao thức hoặc chuẩn interface dùng trong ASIC.
@@ -71,7 +73,7 @@ Thuật ngữ kỹ thuật giữ tiếng Anh. Mục có nhãn **[Bằng chứng]
 - Chọn vai trò cần mô hình hóa: master/host, slave/device, monitor thụ động. Nếu có cả master và slave, hai phía **không được dùng chung code của checker** (xem S5).
 - Chọn tính năng optional và profile (ví dụ AXI4-Lite so với AXI4 đầy đủ). Mọi tính năng ngoài phạm vi ghi vào `out_of_scope`.
 - Chọn mục tiêu công cụ: simulator nào, có tái dùng cho formal không, UVM version (IEEE 1800.2-2020 hay 1.2).
-- **Build hay reuse:** kiểm tra VIP đã có (commercial hoặc open-source, ví dụ các agent trong `opentitan/hw/dv/sv`) và so với bảng yêu cầu ở S1 trước khi quyết định. [Đề xuất]
+- **Build hay reuse:** kiểm tra VIP đã có (commercial hoặc open-source, ví dụ các agent trong `opentitan/hw/dv/sv`) và so với bảng yêu cầu ở S1 trước khi quyết định. [Bắt buộc từ R0]
 
 **Artifact:** `vip_scope.yaml`. **DoD:** revision spec khóa; vai trò, profile, mục tiêu công cụ đã ghi.
 

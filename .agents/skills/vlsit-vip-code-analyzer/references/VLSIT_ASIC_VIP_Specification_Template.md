@@ -329,16 +329,18 @@ Derived coverage (valid and invalid bins for every boundary in Section 5.6, one 
 | Qual ID | Topic | Specification |
 |---|---|---|
 | QP-01 | Counterpart model | <independent behavioral model that emits valid and invalid items on demand> |
-| QP-02 | Independence | <who analyzed the standard, who implemented, who reviews, VQUA-07> |
+| QP-02 | Independence | <who analyzed the standard, who implemented, who reviews, VQUA-09> |
 | QP-03 | Expected-error mechanism | <vlsit_vip_expect_catcher usage and window policy, VQUA-04> |
 | QP-04 | Variants and seeds | <VAR-IDs and seed policy, count and recording, VQUA-08> |
 | QP-05 | Simulators | <simulators and command templates used for qualification> |
 | QP-06 | Coverage closure | <closure target and exclusion categories with reasons> |
 | QP-07 | Lint and formal | <lint scope; formal use of checkers, or "not used"> |
+| QP-08 | Standard verification | Independently review every normative clause and run boundary and error vectors against standard-derived expectations for every variant. |
+| QP-09 | Independent RTL | Run the original regression and verify every VIP role against pre-existing independent RTL (VDUT). Use the DUT only for verification. No generated substitute. |
 
 | Gate | Criteria |
 |---|---|
-| VIP-0 | <use the defaults of VLSIT_VIP_Design_Rule.md Section 11, or tighten them here> |
+| VIP-0 | <use the defaults of VLSIT_VIP_Design_Rule.md Section 17, or tighten them here> |
 | VIP-1 | <...> |
 | VIP-2 | <...> |
 | VIP-3 | <...> |
